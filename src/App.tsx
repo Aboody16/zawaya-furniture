@@ -1,0 +1,1496 @@
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  BadgeCheck,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  Lock,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Search,
+  ShoppingBag,
+  Sliders,
+  Star,
+  Truck,
+} from "lucide-react";
+import { DEFAULT_STORE, FONT_PRESETS } from "./data/defaultStore";
+import { ZawayaLogo, ZawayaMark } from "./components/ZawayaLogo";
+import { IsometricCategoryIcon } from "./components/IsometricIcons";
+import { ProductCard } from "./components/ProductCard";
+import { ProductModal } from "./components/ProductModal";
+import { CartDrawer, type CartEntry } from "./components/CartDrawer";
+import { EditStudioDrawer } from "./components/EditStudioDrawer";
+import { TrackView } from "./components/TrackView";
+import type { Order, Product, Review, StoreData } from "./types";
+
+const STORAGE_KEY = "zawaya_store_v3";
+const CART_KEY = "zawaya_cart_v1";
+
+type ViewMode = "home" | "catalog" | "catalogs" | "track";
+
+function loadStore(): StoreData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_STORE;
+    const parsed = JSON.parse(raw) as StoreData;
+    if (
+      !parsed?.settings ||
+      !Array.isArray(parsed?.products) ||
+      !Array.isArray(parsed?.categories)
+    ) {
+      return DEFAULT_STORE;
+    }
+    return {
+      ...DEFAULT_STORE,
+      ...parsed,
+      settings: {
+        ...DEFAULT_STORE.settings,
+        ...parsed.settings,
+        fontPreset: parsed.settings.fontPreset ?? DEFAULT_STORE.settings.fontPreset,
+        colors: {
+          ...DEFAULT_STORE.settings.colors,
+          ...(parsed.settings?.colors ?? {}),
+        },
+      },
+      catalogs: Array.isArray(parsed.catalogs)
+        ? parsed.catalogs
+        : DEFAULT_STORE.catalogs,
+    };
+  } catch {
+    return DEFAULT_STORE;
+  }
+}
+
+function loadCart(): CartEntry[] {
+  try {
+    const raw = localStorage.getItem(CART_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function ProductSection({
+  title,
+  subtitle,
+  products,
+  categories,
+  onMore,
+  onView,
+  onAdd,
+}: {
+  title: string;
+  subtitle?: string;
+  products: Product[];
+  categories: StoreData["categories"];
+  onMore: () => void;
+  onView: (p: Product) => void;
+  onAdd: (p: Product) => void;
+}) {
+  if (!products.length) return null;
+  return (
+    <section className="z-container z-section">
+      <div className="z-section-head">
+        <div>
+          <h2 className="z-section-title">
+            <span className="z-title-diamond" />
+            {title}
+          </h2>
+          {subtitle && <p className="z-section-sub">{subtitle}</p>}
+        </div>
+        <button type="button" className="z-link-more" onClick={onMore}>
+          عرض الكل
+        </button>
+      </div>
+      <div className="z-prod-grid">
+        {products.map((p) => (
+          <ProductCard
+            key={p.id}
+            product={p}
+            category={categories.find((c) => c.slug === p.category)}
+            onView={onView}
+            onAdd={onAdd}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function App() {
+  const [store, setStore] = useState<StoreData>(loadStore);
+  const [cart, setCart] = useState<CartEntry[]>(loadCart);
+  const [view, setView] = useState<ViewMode>("home");
+  const [slide, setSlide] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>("all");
+  const [catalogFilterCat, setCatalogFilterCat] = useState<string>("all");
+  const [onlyOffers, setOnlyOffers] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc">(
+    "default"
+  );
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [trackPrefill, setTrackPrefill] = useState<{
+    id: string;
+    phone: string;
+  }>({
+    id: "ZAW-1042",
+    phone: "",
+  });
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Sync live brand colors & selected font into CSS variables
+  useEffect(() => {
+    const root = document.documentElement;
+    const { burgundy, deep, cream, honey, rose } = store.settings.colors;
+    const font = FONT_PRESETS[store.settings.fontPreset] ?? FONT_PRESETS.cairo;
+    root.style.setProperty("--z-burgundy", burgundy);
+    root.style.setProperty("--z-deep", deep);
+    root.style.setProperty("--z-cream", cream);
+    root.style.setProperty("--z-honey", honey);
+    root.style.setProperty("--z-rose", rose);
+    root.style.setProperty("--z-font-body", font.body);
+    root.style.setProperty("--z-font-display", font.display);
+    document.title = `${store.settings.name} | ${store.settings.subtitle}`;
+  }, [store.settings]);
+
+  // Persist edits & cart
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch {
+      // ignore storage quota issues
+    }
+  }, [store]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch {
+      // ignore storage quota issues
+    }
+  }, [cart]);
+
+  // Auto-advance hero carousel
+  useEffect(() => {
+    if (view !== "home" || store.banners.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setSlide((s) => (s + 1) % store.banners.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [view, store.banners.length]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 2800);
+  };
+
+  const addToCart = (product: Product, color?: string, qty = 1) => {
+    const chosenColor = color ?? product.colors[0] ?? "كريمي";
+    setCart((prev) => {
+      const idx = prev.findIndex(
+        (e) => e.productId === product.id && e.color === chosenColor
+      );
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], qty: copy[idx].qty + qty };
+        return copy;
+      }
+      return [...prev, { productId: product.id, color: chosenColor, qty }];
+    });
+    showToast(`تمت إضافة «${product.title}» إلى السلة`);
+  };
+
+  const updateCartQty = (productId: string, color: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((e) =>
+          e.productId === productId && e.color === color
+            ? { ...e, qty: e.qty + delta }
+            : e
+        )
+        .filter((e) => e.qty > 0)
+    );
+  };
+
+  const removeFromCart = (productId: string, color: string) => {
+    setCart((prev) =>
+      prev.filter((e) => !(e.productId === productId && e.color === color))
+    );
+  };
+
+  const handleCreateOrder = (order: Order) => {
+    setStore((prev) => ({ ...prev, orders: [order, ...prev.orders] }));
+    setCart([]);
+    showToast(`تم إنشاء الطلب ${order.id} بنجاح`);
+  };
+
+  const handleAddReview = (review: Review) => {
+    setStore((prev) => ({ ...prev, reviews: [review, ...prev.reviews] }));
+    showToast("تم نشر رأيك في الصفحة الرئيسية");
+  };
+
+  const openCatalog = (opts?: {
+    category?: string;
+    subcategory?: string;
+    offers?: boolean;
+  }) => {
+    setSelectedCategory(opts?.category ?? "all");
+    setSelectedSubcategory(opts?.subcategory ?? "all");
+    setOnlyOffers(Boolean(opts?.offers));
+    setView("catalog");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleBannerTarget = (target: string) => {
+    if (target === "catalogs") {
+      setView("catalogs");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (target === "offers") return openCatalog({ offers: true });
+    if (target.startsWith("cat:")) {
+      return openCatalog({ category: target.slice(4) });
+    }
+    openCatalog();
+  };
+
+  const totalCartItems = cart.reduce((sum, e) => sum + e.qty, 0);
+
+  const best = useMemo(
+    () => store.products.filter((p) => p.tags.includes("best")).slice(0, 4),
+    [store.products]
+  );
+  const offers = useMemo(
+    () =>
+      store.products
+        .filter(
+          (p) => p.tags.includes("offer") || (p.oldPrice && p.oldPrice > p.price)
+        )
+        .slice(0, 4),
+    [store.products]
+  );
+  const latest = useMemo(
+    () => store.products.filter((p) => p.tags.includes("latest")).slice(0, 4),
+    [store.products]
+  );
+  const featured = useMemo(
+    () => store.products.filter((p) => p.tags.includes("featured")).slice(0, 4),
+    [store.products]
+  );
+
+  const activeCategoryObj = useMemo(
+    () =>
+      selectedCategory === "all"
+        ? undefined
+        : store.categories.find((c) => c.slug === selectedCategory),
+    [store.categories, selectedCategory]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const list = store.products.filter((p) => {
+      if (selectedCategory !== "all" && p.category !== selectedCategory)
+        return false;
+      if (selectedSubcategory !== "all" && p.subcategory !== selectedSubcategory)
+        return false;
+      if (
+        onlyOffers &&
+        !(p.tags.includes("offer") || (p.oldPrice && p.oldPrice > p.price))
+      ) {
+        return false;
+      }
+      if (q) {
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.subtitle.toLowerCase().includes(q) ||
+          p.subcategory.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.material.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+    if (sortBy === "price-asc") return [...list].sort((a, b) => a.price - b.price);
+    if (sortBy === "price-desc") return [...list].sort((a, b) => b.price - a.price);
+    return list;
+  }, [
+    store.products,
+    selectedCategory,
+    selectedSubcategory,
+    onlyOffers,
+    searchTerm,
+    sortBy,
+  ]);
+
+  const filteredCatalogs = useMemo(
+    () =>
+      catalogFilterCat === "all"
+        ? store.catalogs
+        : store.catalogs.filter((c) => c.category === catalogFilterCat),
+    [store.catalogs, catalogFilterCat]
+  );
+
+  const banner = store.banners[slide % Math.max(1, store.banners.length)];
+
+  const navItems: Array<{ label: string; active: boolean; action: () => void }> = [
+    {
+      label: "الرئيسية",
+      active: view === "home",
+      action: () => {
+        setView("home");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    },
+    {
+      label: "المنتجات",
+      active: view === "catalog" && !onlyOffers,
+      action: () => openCatalog({ category: "all", offers: false }),
+    },
+    {
+      label: "العروض",
+      active: view === "catalog" && onlyOffers,
+      action: () => openCatalog({ category: "all", offers: true }),
+    },
+    {
+      label: "تتبع",
+      active: view === "track",
+      action: () => {
+        setView("track");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    },
+    {
+      label: "الكتالوجات",
+      active: view === "catalogs",
+      action: () => {
+        setView("catalogs");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    },
+  ];
+
+  const activeSubcatHighlight =
+    activeCategoryObj?.subcategoryHighlights?.[selectedSubcategory];
+
+  return (
+    <div>
+      {/* Top Info Bar */}
+      <div className="z-topbar">
+        <div className="z-container z-topbar-inner">
+          <span className="z-topbar-item">
+            <MapPin size={13} color="var(--z-honey)" />
+            <span>{store.settings.showroom}</span>
+          </span>
+          <span className="z-topbar-item">
+            <Truck size={13} color="var(--z-honey)" />
+            <span>{store.settings.installmentNote}</span>
+          </span>
+          <a
+            className="z-topbar-item z-topbar-phone"
+            href={`https://wa.me/${store.settings.whatsapp}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Phone size={13} />
+            <span>{store.settings.phone}</span>
+          </a>
+        </div>
+      </div>
+
+      {/* Single-Row Sticky Header — Logo + Nav Links + Editor + Cart all on ONE line */}
+      <header className="z-header">
+        <div className="z-container z-header-inner">
+          <button
+            type="button"
+            className="z-brand-btn"
+            onClick={() => {
+              setView("home");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            aria-label="العودة للصفحة الرئيسية"
+          >
+            <ZawayaLogo
+              variant="on-dark"
+              size="md"
+              compactMobile
+              brandName={store.settings.name}
+              englishName={store.settings.englishName}
+            />
+          </button>
+
+          <nav className="z-nav-links" aria-label="التنقل الرئيسي">
+            {navItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className={`z-nav-btn ${item.active ? "active" : ""}`}
+                onClick={item.action}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="z-header-actions">
+            <button
+              type="button"
+              className="z-icon-btn corner corner-sm"
+              onClick={() => setEditorOpen(true)}
+              aria-label="لوحة الإدارة وتعديل المتجر"
+              title="لوحة الإدارة وتعديل المتجر والخط والألوان"
+            >
+              <Sliders size={15} />
+              <span className="z-hide-sm">الإدارة</span>
+            </button>
+
+            <button
+              type="button"
+              className="z-icon-btn accent corner corner-sm"
+              onClick={() => setCartOpen(true)}
+              aria-label={`فتح السلة (${totalCartItems} منتجات)`}
+            >
+              <ShoppingBag size={15} />
+              <span className="z-hide-sm">السلة</span>
+              <span className="z-badge-count">{totalCartItems}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* HOME VIEW */}
+      {view === "home" && (
+        <main>
+          {banner && (
+            <section className="z-hero" aria-label="العروض الرئيسية">
+              <img
+                src={banner.image}
+                alt={banner.title}
+                className="z-hero-img"
+              />
+              <div
+                className={`z-hero-overlay ${
+                  banner.tone === "honey" ? "tone-honey" : ""
+                }`}
+              />
+              <div className="z-hero-glow" />
+
+              <div className="z-container z-hero-content">
+                <div>
+                  <div className="z-hero-kicker">
+                    <span
+                      style={{
+                        width: "10px",
+                        height: "10px",
+                        background: "var(--z-honey)",
+                        transform: "rotate(45deg)",
+                        display: "inline-block",
+                      }}
+                    />
+                    <span>{banner.badge}</span>
+                  </div>
+                  <h1 className="z-hero-title">{banner.title}</h1>
+                  <p className="z-hero-sub">{banner.subtitle}</p>
+                  <div className="z-hero-actions">
+                    <button
+                      type="button"
+                      className="z-btn z-btn-honey corner corner-sm"
+                      onClick={() => handleBannerTarget(banner.target)}
+                    >
+                      {banner.buttonText}
+                    </button>
+                    <button
+                      type="button"
+                      className="z-btn z-btn-ghost-light corner corner-sm"
+                      onClick={() => {
+                        setView("catalogs");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      <BookOpen size={17} />
+                      تصفّح الكتالوجات
+                    </button>
+                  </div>
+                </div>
+
+                {/* Glass Emblem Card */}
+                <div className="z-hero-emblem-card corner corner-lg">
+                  <ZawayaMark
+                    variant="glass"
+                    style={{ width: "148px", height: "128px" }}
+                  />
+                  <div
+                    style={{
+                      marginTop: "0.75rem",
+                      fontWeight: 900,
+                      fontSize: "1.15rem",
+                      color: "var(--z-cream)",
+                    }}
+                  >
+                    {store.settings.subtitle}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: "0.25rem",
+                      fontSize: "0.82rem",
+                      color: "rgba(254, 245, 236, 0.78)",
+                    }}
+                  >
+                    {store.settings.tagline} · {store.settings.showroom}
+                  </div>
+                </div>
+              </div>
+
+              {store.banners.length > 1 && (
+                <div className="z-hero-controls">
+                  <button
+                    type="button"
+                    className="z-slide-arrow corner corner-sm"
+                    aria-label="العرض السابق"
+                    onClick={() =>
+                      setSlide(
+                        (s) =>
+                          (s + store.banners.length - 1) % store.banners.length
+                      )
+                    }
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                  {store.banners.map((b, i) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className={`z-hero-dot ${
+                        i === slide % store.banners.length ? "active" : ""
+                      }`}
+                      aria-label={`الشريحة ${i + 1}`}
+                      onClick={() => setSlide(i)}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    className="z-slide-arrow corner corner-sm"
+                    aria-label="العرض التالي"
+                    onClick={() =>
+                      setSlide((s) => (s + 1) % store.banners.length)
+                    }
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Isometric 6-Category Strip */}
+          <section
+            className="z-iso-strip z-pattern-deep"
+            aria-label="لكل مكان زاويته"
+          >
+            <div className="z-container">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "1.15rem",
+                  flexWrap: "wrap",
+                  gap: "0.5rem",
+                }}
+              >
+                <h2 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 900 }}>
+                  لكل مكان زاويته
+                </h2>
+                <span style={{ fontSize: "0.84rem", color: "var(--z-rose)" }}>
+                  {store.categories.length} أقسام رئيسية ·{" "}
+                  {store.categories.reduce(
+                    (sum, c) => sum + c.subcategories.length,
+                    0
+                  )}{" "}
+                  قسماً فرعياً متكاملاً
+                </span>
+              </div>
+              <div className="z-iso-grid">
+                {store.categories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="z-iso-item corner corner-sm"
+                    onClick={() => openCatalog({ category: c.slug })}
+                  >
+                    <IsometricCategoryIcon type={c.iconKey} />
+                    <span
+                      style={{
+                        fontWeight: 800,
+                        fontSize: "0.84rem",
+                        textAlign: "center",
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {c.name}
+                    </span>
+                    <span style={{ fontSize: "0.7rem", color: "var(--z-rose)" }}>
+                      {c.subcategories.length} أقسام فرعية
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Asymmetric Category Grid */}
+          <section className="z-container z-section">
+            <div className="z-section-head">
+              <div>
+                <h2 className="z-section-title">
+                  <span className="z-title-diamond" />
+                  تصفّح حسب القسم
+                </h2>
+                <p className="z-section-sub">
+                  اختر القسم الرئيسي أو انتقل مباشرة لأي قسم فرعي بالأسفل
+                </p>
+              </div>
+              <button
+                type="button"
+                className="z-link-more"
+                onClick={() => openCatalog()}
+              >
+                كل الأقسام
+              </button>
+            </div>
+
+            <div className="z-cat-grid">
+              {store.categories.slice(0, 5).map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`z-cat-card corner ${
+                    i === 0 ? "featured corner-lg" : ""
+                  }`}
+                  onClick={() => openCatalog({ category: c.slug })}
+                >
+                  <img src={c.image} alt={c.name} loading="lazy" />
+                  <span className="z-cat-shade" />
+                  <span className="z-cat-meta">
+                    <span className="z-cat-name">{c.name}</span>
+                    {i === 0 && (
+                      <span className="z-cat-desc">{c.description}</span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Full Main & Subcategories Directory */}
+            <div className="z-dir-grid" aria-label="الأقسام الرئيسية والفرعية">
+              {store.categories.map((cat) => (
+                <div key={cat.id} className="z-dir-card corner corner-sm">
+                  <div className="z-dir-head">
+                    <h3>
+                      <button
+                        type="button"
+                        onClick={() => openCatalog({ category: cat.slug })}
+                        style={{
+                          background: "none",
+                          border: 0,
+                          padding: 0,
+                          color: "inherit",
+                          font: "inherit",
+                          textAlign: "start",
+                        }}
+                      >
+                        {cat.name}
+                      </button>
+                    </h3>
+                    <span className="z-dir-count">
+                      {cat.subcategories.length} فرعي
+                    </span>
+                  </div>
+                  <div className="z-dir-pills">
+                    {cat.subcategories.map((sub) => (
+                      <button
+                        key={sub}
+                        type="button"
+                        className="z-dir-pill"
+                        onClick={() =>
+                          openCatalog({ category: cat.slug, subcategory: sub })
+                        }
+                      >
+                        {sub}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <ProductSection
+            title="الأكثر مبيعاً"
+            subtitle="اختيارات عملائنا للمكاتب والكافيهات والمنازل والمنشآت في جدة"
+            products={best}
+            categories={store.categories}
+            onMore={() => openCatalog()}
+            onView={setActiveProduct}
+            onAdd={(p) => addToCart(p)}
+          />
+
+          {offers.length > 0 && (
+            <div className="z-offers-band">
+              <ProductSection
+                title="عروض وخصومات"
+                subtitle="وفّر أكثر على القطع المختارة وباقات المشاريع"
+                products={offers}
+                categories={store.categories}
+                onMore={() => openCatalog({ offers: true })}
+                onView={setActiveProduct}
+                onAdd={(p) => addToCart(p)}
+              />
+            </div>
+          )}
+
+          <ProductSection
+            title="وصل حديثاً"
+            subtitle="الكاونتر الرخامي، طقم البارات، أثاث الروضات والجامعات، والمظلات الخارجية"
+            products={latest}
+            categories={store.categories}
+            onMore={() => openCatalog()}
+            onView={setActiveProduct}
+            onAdd={(p) => addToCart(p)}
+          />
+
+          {/* Marketing Callout Split */}
+          <section className="z-container">
+            <div className="z-promo-split corner corner-lg">
+              <div
+                className="z-promo-card z-pattern-honey"
+                style={{ color: "var(--z-deep)" }}
+              >
+                <span style={{ fontWeight: 900, fontSize: "0.85rem" }}>
+                  كتالوجات رسمية محدثة لعام 2026
+                </span>
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: "clamp(1.7rem, 3vw, 2.3rem)",
+                    fontWeight: 900,
+                  }}
+                >
+                  تصفّح الكتالوجات الكاملة
+                </h2>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "1rem",
+                    fontWeight: 600,
+                    maxWidth: "460px",
+                  }}
+                >
+                  اطّلع على كتالوج كافيهات زوايا بالأسعار وبروفايلات المكاتب
+                  والمدارس والأثاث الخارجي والمنزلي في خانة الكتالوجات.
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "0.65rem",
+                    marginTop: "0.5rem",
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="z-btn z-btn-deep corner corner-sm"
+                    onClick={() => {
+                      setView("catalogs");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    <BookOpen size={17} />
+                    فتح الكتالوجات
+                  </button>
+                  <button
+                    type="button"
+                    className="z-btn z-btn-outline"
+                    style={{
+                      borderColor: "var(--z-deep)",
+                      color: "var(--z-deep)",
+                    }}
+                    onClick={() => setView("track")}
+                  >
+                    تتبع طلبك
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className="z-promo-card z-pattern-burgundy"
+                style={{ color: "var(--z-cream)" }}
+              >
+                <ZawayaMark
+                  variant="on-dark"
+                  style={{ width: "68px", height: "58px" }}
+                />
+                <h3 style={{ margin: 0, fontSize: "1.6rem", fontWeight: 900 }}>
+                  نوصّل ونركّب
+                </h3>
+                <p
+                  style={{
+                    margin: 0,
+                    color: "rgba(254, 245, 236, 0.86)",
+                    fontSize: "0.95rem",
+                  }}
+                >
+                  وتقسيطك مع تمارا وإمكان — أسعار جملة خاصة للمقاهي والمطاعم
+                  والمدارس والجامعات والروضات والمكاتب من حي الخمرة، جدة.
+                </p>
+                <div style={{ marginTop: "0.5rem" }}>
+                  <a
+                    href={`https://wa.me/${store.settings.whatsapp}?text=${encodeURIComponent(
+                      "مرحباً زوايا للأثاث، لدي مشروع وأرغب بتسعير جملة."
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="z-btn z-btn-honey corner corner-sm"
+                  >
+                    <MessageCircle size={17} />
+                    تواصل عبر واتساب
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <ProductSection
+            title="مقترحات لك"
+            subtitle="قطع متناغمة تملأ زاويتك بنفس روح الهوية"
+            products={featured}
+            categories={store.categories}
+            onMore={() => openCatalog()}
+            onView={setActiveProduct}
+            onAdd={(p) => addToCart(p)}
+          />
+
+          {/* Customer Reviews */}
+          <section className="z-container z-section">
+            <div className="z-section-head">
+              <div>
+                <h2 className="z-section-title">
+                  <span className="z-title-diamond" />
+                  آراء العملاء
+                </h2>
+                <p className="z-section-sub">
+                  تجارب حقيقية لعملاء التجزئة وأصحاب المشاريع في جدة
+                </p>
+              </div>
+              <button
+                type="button"
+                className="z-link-more"
+                onClick={() => setView("track")}
+              >
+                اكتب رأيك بعد الاستلام
+              </button>
+            </div>
+            <div className="z-reviews-grid">
+              {store.reviews.map((r) => (
+                <figure key={r.id} className="z-review-card corner corner-sm">
+                  <div
+                    className="z-stars"
+                    role="img"
+                    aria-label={`${r.rating} من 5`}
+                  >
+                    {Array.from({ length: r.rating }, (_, i) => (
+                      <Star key={i} size={16} fill="currentColor" />
+                    ))}
+                  </div>
+                  <blockquote>«{r.comment}»</blockquote>
+                  <figcaption>
+                    <div style={{ fontWeight: 900, fontSize: "0.94rem" }}>
+                      {r.name}
+                    </div>
+                    <div style={{ fontSize: "0.78rem", color: "var(--z-muted)" }}>
+                      {r.role} · {r.city} · {r.date}
+                    </div>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+
+          {/* Trust Pillars */}
+          <section className="z-container" aria-label="لماذا زوايا">
+            <div className="z-pillars">
+              {[
+                {
+                  I: Truck,
+                  t: "رسوم التوصيل واضحة",
+                  d: "تختار منطقتك في جدة وترى الرسوم ومدة التوصيل والتركيب قبل التأكيد.",
+                },
+                {
+                  I: BadgeCheck,
+                  t: "طلبك أمامك",
+                  d: "تابع حالة الطلب لحظياً برقمه ورقم جوالك من صفحة تتبع الطلب.",
+                },
+                {
+                  I: MessageCircle,
+                  t: "نتفق عبر واتساب",
+                  d: "أرسل تفاصيل طلبك مباشرة ونتفق معك على الدفع والتقسيط مع تمارا وإمكان.",
+                },
+              ].map(({ I, t, d }) => (
+                <div key={t} className="z-pillar">
+                  <span className="z-pillar-icon corner corner-sm">
+                    <I size={22} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3>{t}</h3>
+                    <p>{d}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </main>
+      )}
+
+      {/* PRODUCTS CATALOG VIEW WITH SUBCATEGORIES */}
+      {view === "catalog" && (
+        <main className="z-container z-section">
+          <div className="z-section-head">
+            <div>
+              <h1 className="z-section-title">
+                <span className="z-title-diamond" />
+                {onlyOffers
+                  ? "العروض والخصومات"
+                  : activeCategoryObj
+                  ? activeCategoryObj.name
+                  : "جميع منتجات زوايا للأثاث"}
+                {selectedSubcategory !== "all" ? ` — ${selectedSubcategory}` : ""}
+              </h1>
+              <p className="z-section-sub">
+                عرض {filteredProducts.length} منتج · أسعار قطاعي واضحة مع تسعير
+                جملة للكميات
+              </p>
+            </div>
+            <button
+              type="button"
+              className="z-btn z-btn-outline z-btn-sm"
+              onClick={() => setEditorOpen(true)}
+            >
+              <Sliders size={15} />
+              إضافة / تعديل منتج
+            </button>
+          </div>
+
+          <div className="z-filter-bar corner corner-sm">
+            <div className="z-search-wrap">
+              <Search size={17} />
+              <input
+                type="search"
+                className="z-input"
+                placeholder="ابحث باسم المنتج أو القسم الفرعي..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            <select
+              className="z-select"
+              style={{ width: "auto", minWidth: "170px" }}
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              aria-label="ترتيب المنتجات"
+            >
+              <option value="default">الترتيب الافتراضي</option>
+              <option value="price-asc">السعر: من الأقل للأعلى</option>
+              <option value="price-desc">السعر: من الأعلى للأقل</option>
+            </select>
+
+            <button
+              type="button"
+              className={`z-chip corner corner-sm ${onlyOffers ? "active" : ""}`}
+              onClick={() => setOnlyOffers((v) => !v)}
+            >
+              {onlyOffers && (
+                <Check
+                  size={13}
+                  style={{ marginInlineEnd: "4px", verticalAlign: "middle" }}
+                />
+              )}
+              العروض فقط
+            </button>
+
+            {/* Main Category Pills */}
+            <div className="z-chip-row" style={{ width: "100%" }}>
+              <button
+                type="button"
+                className={`z-chip corner corner-sm ${
+                  selectedCategory === "all" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setSelectedCategory("all");
+                  setSelectedSubcategory("all");
+                }}
+              >
+                الكل ({store.products.length})
+              </button>
+              {store.categories.map((c) => {
+                const count = store.products.filter(
+                  (p) => p.category === c.slug
+                ).length;
+                return (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    className={`z-chip corner corner-sm ${
+                      selectedCategory === c.slug ? "active" : ""
+                    }`}
+                    onClick={() => {
+                      setSelectedCategory(c.slug);
+                      setSelectedSubcategory("all");
+                    }}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Subcategory Chips for Selected Main Category */}
+            {activeCategoryObj && (
+              <div className="z-subcat-bar">
+                <span className="z-subcat-label">
+                  الأقسام الفرعية داخل «{activeCategoryObj.name}»:
+                </span>
+                <div className="z-chip-row">
+                  <button
+                    type="button"
+                    className={`z-subcat-chip ${
+                      selectedSubcategory === "all" ? "active" : ""
+                    }`}
+                    onClick={() => setSelectedSubcategory("all")}
+                  >
+                    كل {activeCategoryObj.name}
+                  </button>
+                  {activeCategoryObj.subcategories.map((sub) => {
+                    const subCount = store.products.filter(
+                      (p) =>
+                        p.category === activeCategoryObj.slug &&
+                        p.subcategory === sub
+                    ).length;
+                    return (
+                      <button
+                        key={sub}
+                        type="button"
+                        className={`z-subcat-chip ${
+                          selectedSubcategory === sub ? "active" : ""
+                        }`}
+                        onClick={() => setSelectedSubcategory(sub)}
+                      >
+                        {sub}
+                        {subCount > 0 ? ` (${subCount})` : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeSubcatHighlight && (
+                  <div className="z-subcat-note">{activeSubcatHighlight}</div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <div
+              style={{
+                background: "var(--z-surface)",
+                border: "1px solid var(--z-border)",
+                padding: "3rem",
+                textAlign: "center",
+              }}
+              className="corner corner-sm"
+            >
+              <p style={{ fontWeight: 800, margin: 0 }}>
+                لا توجد منتجات مضافة بعد في هذا القسم الفرعي.
+              </p>
+              <p
+                style={{
+                  color: "var(--z-muted)",
+                  fontSize: "0.88rem",
+                  margin: "0.45rem 0 1.2rem",
+                }}
+              >
+                يمكنك إضافة منتجات وربطها مباشرة بهذا القسم من لوحة الإدارة أو
+                طلبها مباشرة عبر واتساب.
+              </p>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  flexWrap: "wrap",
+                  gap: "0.65rem",
+                }}
+              >
+                <button
+                  type="button"
+                  className="z-btn z-btn-burgundy z-btn-sm corner corner-sm"
+                  onClick={() => setEditorOpen(true)}
+                >
+                  إضافة منتج لهذا القسم
+                </button>
+                <button
+                  type="button"
+                  className="z-btn z-btn-outline z-btn-sm"
+                  onClick={() => {
+                    setSelectedSubcategory("all");
+                    setSearchTerm("");
+                    setOnlyOffers(false);
+                  }}
+                >
+                  عرض كل منتجات القسم
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="z-prod-grid">
+              {filteredProducts.map((p) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  category={store.categories.find((c) => c.slug === p.category)}
+                  onView={setActiveProduct}
+                  onAdd={(prod) => addToCart(prod)}
+                />
+              ))}
+            </div>
+          )}
+        </main>
+      )}
+
+      {/* PDF CATALOGS VIEW (الكتالوجات) */}
+      {view === "catalogs" && (
+        <main className="z-container z-section">
+          <div className="z-section-head">
+            <div>
+              <h1 className="z-section-title">
+                <span className="z-title-diamond" />
+                كتالوجات وبروفايلات زوايا للأثاث
+              </h1>
+              <p className="z-section-sub">
+                تصفّح وحمّل الكتالوجات الرسمية مباشرة من Google Drive أو اطلب
+                عرض سعر للمشاريع عبر واتساب.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="z-btn z-btn-outline z-btn-sm"
+              onClick={() => setEditorOpen(true)}
+            >
+              <Sliders size={15} />
+              إدارة الكتالوجات
+            </button>
+          </div>
+
+          <div
+            className="z-filter-bar corner corner-sm"
+            style={{ marginBottom: "1.5rem" }}
+          >
+            <div className="z-chip-row" style={{ width: "100%" }}>
+              <button
+                type="button"
+                className={`z-chip corner corner-sm ${
+                  catalogFilterCat === "all" ? "active" : ""
+                }`}
+                onClick={() => setCatalogFilterCat("all")}
+              >
+                جميع الكتالوجات ({store.catalogs.length})
+              </button>
+              {store.categories.map((c) => {
+                const count = store.catalogs.filter(
+                  (k) => k.category === c.slug
+                ).length;
+                if (count === 0) return null;
+                return (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    className={`z-chip corner corner-sm ${
+                      catalogFilterCat === c.slug ? "active" : ""
+                    }`}
+                    onClick={() => setCatalogFilterCat(c.slug)}
+                  >
+                    {c.name} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="z-catalog-grid">
+            {filteredCatalogs.map((cat) => {
+              const catObj = store.categories.find(
+                (c) => c.slug === cat.category
+              );
+              const waText = encodeURIComponent(
+                `مرحباً ${store.settings.name}، أرغب بنسخة من: ${cat.title} وتسعير الكميات.`
+              );
+              return (
+                <article key={cat.id} className="z-catalog-card corner corner-sm">
+                  <div className="z-catalog-cover">
+                    <img src={cat.coverImage} alt={cat.title} loading="lazy" />
+                    <span className="z-catalog-shade" />
+                    <div className="z-catalog-meta-top">
+                      <span className="z-badge z-badge-burgundy corner corner-sm">
+                        <FileText
+                          size={11}
+                          style={{ marginInlineEnd: "3px", verticalAlign: "middle" }}
+                        />
+                        {cat.year}
+                      </span>
+                      {cat.hasPrices && (
+                        <span className="z-badge z-badge-honey corner corner-sm">
+                          بالأسعار
+                        </span>
+                      )}
+                      {!cat.isPublic && (
+                        <span className="z-badge z-badge-rose corner corner-sm">
+                          <Lock
+                            size={10}
+                            style={{ marginInlineEnd: "3px", verticalAlign: "middle" }}
+                          />
+                          رابط خاص
+                        </span>
+                      )}
+                    </div>
+                    <span className="z-catalog-size">{cat.sizeLabel}</span>
+                  </div>
+
+                  <div className="z-catalog-body">
+                    <span className="z-card-cat">
+                      {catObj?.name ?? "كتالوج عام"}
+                    </span>
+                    <h2 className="z-catalog-title">{cat.title}</h2>
+                    <p className="z-catalog-desc">{cat.description}</p>
+                    <div className="z-catalog-actions">
+                      <a
+                        href={cat.driveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="z-btn z-btn-burgundy z-btn-sm corner corner-sm"
+                      >
+                        <ExternalLink size={15} />
+                        فتح الكتالوج
+                      </a>
+                      <a
+                        href={`https://wa.me/${store.settings.whatsapp}?text=${waText}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="z-btn z-btn-wa z-btn-sm corner corner-sm"
+                        aria-label={`طلب ${cat.title} عبر واتساب`}
+                        style={{ paddingInline: "0.7rem" }}
+                      >
+                        <MessageCircle size={16} />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div
+            className="z-subcat-note"
+            style={{ marginTop: "1.75rem", borderRadius: "6px" }}
+          >
+            <strong>ملاحظة للوصول العام:</strong> كتالوج{" "}
+            <strong>«كتالوج كافيهات زوايا — بالأسعار»</strong> مفعّل للعرض العام
+            لأي زائر. بقية ملفات Drive الموسومة بـ «رابط خاص» يمكن فتحها الآن
+            من حساب المالك أو مشاركتها للعامة عند نشر المتجر.
+          </div>
+        </main>
+      )}
+
+      {/* TRACK VIEW */}
+      {view === "track" && (
+        <TrackView
+          orders={store.orders}
+          initialOrderId={trackPrefill.id}
+          initialPhone={trackPrefill.phone}
+          onAddReview={handleAddReview}
+          onBackHome={() => setView("home")}
+        />
+      )}
+
+      {/* Footer */}
+      <footer className="z-footer z-pattern-deep">
+        <div className="z-container">
+          <div className="z-footer-grid">
+            <div>
+              <ZawayaLogo
+                variant="on-dark"
+                size="lg"
+                brandName={store.settings.name}
+                englishName={store.settings.englishName}
+              />
+              <p
+                style={{
+                  marginTop: "0.9rem",
+                  fontSize: "0.88rem",
+                  color: "rgba(254, 245, 236, 0.8)",
+                  maxWidth: "320px",
+                }}
+              >
+                {store.settings.tagline} — مكاتب، كافيهات ومطاعم، بارات، مدارس
+                وجامعات وروضات، أثاث خارجي، ومنزلي. {store.settings.showroom}.
+              </p>
+            </div>
+
+            <div>
+              <h4>الأقسام الرئيسية</h4>
+              <ul className="z-footer-list">
+                {store.categories.map((c) => (
+                  <li key={c.slug}>
+                    <button
+                      type="button"
+                      onClick={() => openCatalog({ category: c.slug })}
+                    >
+                      {c.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h4>روابط سريعة</h4>
+              <ul className="z-footer-list">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView("catalogs");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    الكتالوجات والبروفايلات
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openCatalog({ offers: true })}
+                  >
+                    العروض والخصومات
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setView("track")}>
+                    تتبع الطلب
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setEditorOpen(true)}>
+                    لوحة الإدارة وتعديل المتجر
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4>تواصل معنا</h4>
+              <ul className="z-footer-list">
+                <li>
+                  <a
+                    href={`https://wa.me/${store.settings.whatsapp}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "var(--z-honey)", fontWeight: 800 }}
+                    dir="ltr"
+                  >
+                    {store.settings.phone}
+                  </a>
+                </li>
+                <li dir="ltr">{store.settings.handle}</li>
+                <li dir="ltr">{store.settings.website}</li>
+                <li>{store.settings.showroom}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="z-footer-bottom">
+            <span>© 2026 {store.settings.name}. جميع الحقوق محفوظة.</span>
+            <span>
+              الخط النشط:{" "}
+              {FONT_PRESETS[store.settings.fontPreset]?.label ?? "Cairo"} · زاوية
+              30°
+            </span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Active Modals & Drawers */}
+      {activeProduct && (
+        <ProductModal
+          product={activeProduct}
+          category={store.categories.find(
+            (c) => c.slug === activeProduct.category
+          )}
+          settings={store.settings}
+          onClose={() => setActiveProduct(null)}
+          onAdd={addToCart}
+        />
+      )}
+
+      {cartOpen && (
+        <CartDrawer
+          cart={cart}
+          products={store.products}
+          zones={store.zones}
+          settings={store.settings}
+          onClose={() => setCartOpen(false)}
+          onUpdateQty={updateCartQty}
+          onRemove={removeFromCart}
+          onCreateOrder={handleCreateOrder}
+          onOpenTrack={(id, phone) => {
+            setTrackPrefill({ id, phone });
+            setView("track");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
+
+      {editorOpen && (
+        <EditStudioDrawer
+          store={store}
+          onUpdate={setStore}
+          onReset={() => {
+            localStorage.removeItem(STORAGE_KEY);
+            setStore(DEFAULT_STORE);
+          }}
+          onClose={() => setEditorOpen(false)}
+          onToast={showToast}
+        />
+      )}
+
+      {toast && (
+        <div
+          className="z-toast corner corner-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <Check size={16} color="var(--z-honey)" />
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
+  );
+}
