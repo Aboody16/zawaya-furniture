@@ -41,9 +41,26 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     : product.price;
   const total = unitPrice * qty;
 
-  const waMessage = encodeURIComponent(
-    `مرحباً ${settings.name}، أرغب بالاستفسار عن:\n• المنتج: ${product.title}\n• اللون: ${selectedColor}\n• الكمية: ${qty}\n• السعر التقديري: ${total.toLocaleString("en-US")} ر.س`
-  );
+  const productLink =
+    typeof window !== "undefined"
+      ? `${window.location.origin}${window.location.pathname}#product-${product.id}`
+      : `https://aboody16.github.io/zawaya-furniture/#product-${product.id}`;
+
+  const waLines = [
+    `مرحباً ${settings.name}، أرغب بالاستفسار عن المنتج التالي:`,
+    `• المنتج: ${product.title}`,
+    product.model ? `• رقم الموديل: ${product.model}` : "",
+    `• السعر: ${unitPrice.toLocaleString("en-US")} ر.س${
+      isWholesale ? " (سعر الجملة)" : ""
+    }`,
+    qty > 1
+      ? `• الكمية: ${qty} (الإجمالي التقديري: ${total.toLocaleString("en-US")} ر.س)`
+      : `• اللون / التشطيب: ${selectedColor}`,
+    qty > 1 ? `• اللون / التشطيب: ${selectedColor}` : "",
+    `• رابط المنتج: ${productLink}`,
+  ].filter(Boolean);
+
+  const waMessage = encodeURIComponent(waLines.join("\n"));
 
   return (
     <div
@@ -57,7 +74,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     >
       <div className="z-modal corner corner-lg">
         <div className="z-drawer-head">
-          <h3>{category?.name ?? "تفاصيل المنتج"}</h3>
+          <h3>
+            {category?.name ?? "تفاصيل المنتج"}
+            {product.subcategory ? ` · ${product.subcategory}` : ""}
+          </h3>
           <button
             type="button"
             className="z-close-btn"
@@ -74,10 +94,32 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           <div className="z-modal-content">
             <h2
               id="product-modal-title"
-              style={{ margin: 0, fontSize: "1.4rem", fontWeight: 900 }}
+              style={{ margin: 0, fontSize: "1.35rem", fontWeight: 900 }}
             >
               {product.title}
             </h2>
+            {product.model && (
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                  width: "fit-content",
+                  padding: "0.28rem 0.72rem",
+                  background: "rgba(118, 29, 51, 0.08)",
+                  border: "1px solid rgba(118, 29, 51, 0.2)",
+                  color: "var(--z-burgundy)",
+                  fontSize: "0.82rem",
+                  fontWeight: 800,
+                  borderRadius: "6px",
+                }}
+              >
+                <span>رقم الموديل:</span>
+                <span dir="ltr" style={{ fontFamily: "monospace", fontSize: "0.88rem" }}>
+                  {product.model}
+                </span>
+              </div>
+            )}
             <p style={{ margin: 0, color: "var(--z-muted)", fontSize: "0.92rem" }}>
               {product.description}
             </p>

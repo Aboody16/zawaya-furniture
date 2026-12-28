@@ -71,7 +71,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </button>
         </h3>
         <p className="z-card-sub">{product.subtitle}</p>
-        {product.model && <span className="z-card-cat">M.N. {product.model}</span>}
+        {product.model && (
+          <span
+            className="z-card-cat"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.25rem",
+              width: "fit-content",
+              padding: "0.14rem 0.5rem",
+              background: "rgba(118, 29, 51, 0.07)",
+              borderRadius: "4px",
+              fontSize: "0.72rem",
+              fontWeight: 800,
+            }}
+          >
+            <span>الموديل:</span>
+            <span dir="ltr" style={{ fontFamily: "monospace" }}>
+              {product.model}
+            </span>
+          </span>
+        )}
 
         {product.wholesalePrice && product.wholesaleMinQty && (
           <span className="z-wholesale-hint">

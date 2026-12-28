@@ -347,6 +347,37 @@ export const EditStudioDrawer: React.FC<EditStudioDrawerProps> = ({
 
               <div className="z-form-row">
                 <div className="z-field">
+                  <label>رقم الموديل (Model / SKU)</label>
+                  <input
+                    className="z-input"
+                    dir="ltr"
+                    placeholder="مثال: 2401"
+                    value={editingProduct.model ?? ""}
+                    onChange={(e) =>
+                      updateProduct(editingProduct.id, {
+                        model: e.target.value || undefined,
+                      })
+                    }
+                  />
+                </div>
+                <div className="z-field">
+                  <label>رابط المصدر (للمالك)</label>
+                  <input
+                    className="z-input"
+                    dir="ltr"
+                    placeholder="https://concentsa.com/..."
+                    value={editingProduct.sourceUrl ?? ""}
+                    onChange={(e) =>
+                      updateProduct(editingProduct.id, {
+                        sourceUrl: e.target.value || undefined,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="z-form-row">
+                <div className="z-field">
                   <label>القسم الرئيسي</label>
                   <select
                     className="z-select"

@@ -27,7 +27,7 @@ import { EditStudioDrawer } from "./components/EditStudioDrawer";
 import { TrackView } from "./components/TrackView";
 import type { Order, Product, Review, StoreData } from "./types";
 
-const STORAGE_KEY = "zawaya_store_v4";
+const STORAGE_KEY = "zawaya_store_v5";
 const CART_KEY = "zawaya_cart_v1";
 
 type ViewMode = "home" | "catalog" | "catalogs" | "track";
@@ -167,6 +167,34 @@ export default function App() {
   useEffect(() => {
     setVisibleCount(24);
   }, [selectedCategory, selectedSubcategory, onlyOffers, searchTerm, sortBy]);
+
+  // Deep-link support: open exact product modal from #product-<id> WhatsApp link
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash || "";
+      if (hash.startsWith("#product-")) {
+        const pid = decodeURIComponent(hash.slice("#product-".length));
+        const match = store.products.find((p) => p.id === pid);
+        if (match) {
+          setActiveProduct(match);
+        }
+      }
+    };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, [store.products]);
+
+  const handleCloseProduct = () => {
+    setActiveProduct(null);
+    if (window.location.hash.startsWith("#product-")) {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search
+      );
+    }
+  };
 
   // Persist edits & cart
   useEffect(() => {
@@ -319,6 +347,7 @@ export default function App() {
       if (q) {
         return (
           p.title.toLowerCase().includes(q) ||
+          (p.model ?? "").toLowerCase().includes(q) ||
           p.subtitle.toLowerCase().includes(q) ||
           p.subcategory.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
@@ -1223,7 +1252,7 @@ export default function App() {
                   <input
                     type="search"
                     className="z-input"
-                    placeholder={`ابحث داخل ${activeCategoryObj.name}...`}
+                    placeholder={`ابحث في ${activeCategoryObj.name} بالاسم أو رقم الموديل...`}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
@@ -1301,7 +1330,7 @@ export default function App() {
                   <input
                     type="search"
                     className="z-input"
-                    placeholder="ابحث باسم المنتج أو القسم الفرعي..."
+                    placeholder="ابحث باسم المنتج أو رقم الموديل أو القسم..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
@@ -1723,7 +1752,7 @@ export default function App() {
             (c) => c.slug === activeProduct.category
           )}
           settings={store.settings}
-          onClose={() => setActiveProduct(null)}
+          onClose={handleCloseProduct}
           onAdd={addToCart}
         />
       )}

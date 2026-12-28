@@ -73,6 +73,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const total = subtotal + deliveryFee;
 
   const buildOrderMessage = (order: Order) => {
+    const baseUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${window.location.pathname}`
+        : "https://aboody16.github.io/zawaya-furniture/";
     const lines = [
       `طلب جديد — ${settings.name}`,
       `رقم الطلب: ${order.id}`,
@@ -82,9 +86,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       `──────────`,
       ...order.items.map(
         (i) =>
-          `• ${i.title} (${i.color}) × ${i.qty} = ${(
-            i.unitPrice * i.qty
-          ).toLocaleString("en-US")} ر.س${i.isWholesale ? " [جملة]" : ""}`
+          `• ${i.title}${i.model ? ` [موديل: ${i.model}]` : ""} (${i.color}) × ${
+            i.qty
+          } = ${(i.unitPrice * i.qty).toLocaleString("en-US")} ر.س${
+            i.isWholesale ? " [جملة]" : ""
+          }\n  رابط المنتج: ${baseUrl}#product-${i.productId}`
       ),
       `──────────`,
       `رسوم التوصيل: ${order.deliveryFee.toLocaleString("en-US")} ر.س`,
@@ -106,6 +112,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       deliveryFee,
       items: enriched.map((i) => ({
         productId: i.productId,
+        model: i.product.model,
         title: i.product.title,
         color: i.color,
         qty: i.qty,

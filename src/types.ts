@@ -84,6 +84,7 @@ export interface Product {
   material: string;
   colors: string[];
   image: string;
+  sourceUrl?: string;
   tags: Array<"best" | "offer" | "latest" | "featured">;
   inStock: boolean;
   leadTime: string;
@@ -108,6 +109,7 @@ export interface DeliveryZone {
 
 export interface OrderItem {
   productId: string;
+  model?: string;
   title: string;
   color: string;
   qty: number;
