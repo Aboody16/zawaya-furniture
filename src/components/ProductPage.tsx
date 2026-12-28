@@ -10,11 +10,13 @@ import {
   Plus,
   Share2,
   ShoppingBag,
+  Sparkles,
   Truck,
 } from "lucide-react";
 import type { Category, Product, StoreSettings } from "../types";
 import { getProductVariants } from "../utils/variants";
 import { ProductCard } from "./ProductCard";
+import { TryInRoomModal } from "./TryInRoomModal";
 
 interface ProductPageProps {
   product: Product;
@@ -48,12 +50,14 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const [openAcc, setOpenAcc] = useState<"details" | "specs" | "shipping" | null>(
     "details"
   );
+  const [tryInRoomOpen, setTryInRoomOpen] = useState(false);
 
   // Reset local selections when switching to another product
   React.useEffect(() => {
     setSelectedColor(product.colors[0] ?? "حسب المعروض");
     setQty(1);
     setAddedPairs([]);
+    setTryInRoomOpen(false);
   }, [product.id]);
 
   const category = categories.find((c) => c.slug === product.category);
@@ -240,6 +244,15 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               </div>
             )}
             <img src={product.image} alt={product.title} />
+            <button
+              type="button"
+              className="z-tir-trigger-btn"
+              onClick={() => setTryInRoomOpen(true)}
+              aria-label="جرّبها في منزلك"
+            >
+              <Sparkles size={15} aria-hidden="true" />
+              <span>جرّبها في منزلك</span>
+            </button>
           </div>
 
           {/* Accordion: معلومات عن المنتج */}
@@ -661,6 +674,16 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             ))}
           </div>
         </section>
+      )}
+
+      {tryInRoomOpen && (
+        <TryInRoomModal
+          product={product}
+          selectedColor={selectedColor}
+          onAddToCart={onAdd}
+          onClose={() => setTryInRoomOpen(false)}
+          onToast={onToast}
+        />
       )}
     </main>
   );
