@@ -428,7 +428,6 @@ export const DEFAULT_STORE: StoreData = {
       inStock: true,
       leadTime: "التوصيل والتركيب متوفر",
     },
-  model?: string
     ...CONCENTSA_PRODUCTS,
   ],
   reviews: [
