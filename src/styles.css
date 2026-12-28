@@ -107,28 +107,53 @@ a {
   }
 }
 
-/* Announcement Bar */
+/* Announcement Bar — Ultra-slim single-row strip */
 .z-topbar {
   background: var(--z-deep);
   color: var(--z-cream);
-  font-size: 0.78rem;
-  padding: 0.45rem 0;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  padding: 0.24rem 0;
   border-bottom: 1px solid rgba(254, 245, 236, 0.1);
+}
+
+@media (min-width: 768px) {
+  .z-topbar {
+    font-size: 0.72rem;
+    padding: 0.28rem 0;
+  }
 }
 
 .z-topbar-inner {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.2rem;
+  gap: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .z-topbar-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  opacity: 0.92;
+  gap: 0.25rem;
+  opacity: 0.9;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-topbar-item svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .z-topbar-mid {
+    display: none;
+  }
 }
 
 .z-topbar-phone {
@@ -136,6 +161,7 @@ a {
   font-weight: 800;
   direction: ltr;
   unicode-bidi: isolate;
+  flex-shrink: 0;
 }
 
 /* Main Sticky Navbar */

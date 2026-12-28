@@ -502,6 +502,7 @@ export default function App() {
       active: view === "catalogs" && !megaOpen,
       action: () => {
         setMegaOpen(false);
+        setSearchOpen(false);
         setView("catalogs");
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
@@ -513,15 +514,15 @@ export default function App() {
 
   return (
     <div>
-      {/* Top Info Bar */}
+      {/* Top Info Bar — Ultra-slim strip */}
       <div className="z-topbar">
         <div className="z-container z-topbar-inner">
           <span className="z-topbar-item">
-            <MapPin size={13} color="var(--z-honey)" />
+            <MapPin size={11} color="var(--z-honey)" />
             <span>{store.settings.showroom}</span>
           </span>
-          <span className="z-topbar-item">
-            <Truck size={13} color="var(--z-honey)" />
+          <span className="z-topbar-item z-topbar-mid">
+            <Truck size={11} color="var(--z-honey)" />
             <span>{store.settings.installmentNote}</span>
           </span>
           <a
