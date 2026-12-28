@@ -885,7 +885,7 @@ export default function App() {
                   تصفّح حسب القسم
                 </h2>
                 <p className="z-section-sub">
-                  اختر القسم الرئيسي أو انتقل مباشرة لأي قسم فرعي بالأسفل
+                  اختر القسم الرئيسي لتصفّح منتجاته وأقسامه الفرعية
                 </p>
               </div>
               <button
@@ -916,49 +916,6 @@ export default function App() {
                     )}
                   </span>
                 </button>
-              ))}
-            </div>
-
-            {/* Full Main & Subcategories Directory */}
-            <div className="z-dir-grid" aria-label="الأقسام الرئيسية والفرعية">
-              {store.categories.map((cat) => (
-                <div key={cat.id} className="z-dir-card corner corner-sm">
-                  <div className="z-dir-head">
-                    <h3>
-                      <button
-                        type="button"
-                        onClick={() => openCatalog({ category: cat.slug })}
-                        style={{
-                          background: "none",
-                          border: 0,
-                          padding: 0,
-                          color: "inherit",
-                          font: "inherit",
-                          textAlign: "start",
-                        }}
-                      >
-                        {cat.name}
-                      </button>
-                    </h3>
-                    <span className="z-dir-count">
-                      {cat.subcategories.length} فرعي
-                    </span>
-                  </div>
-                  <div className="z-dir-pills">
-                    {cat.subcategories.map((sub) => (
-                      <button
-                        key={sub}
-                        type="button"
-                        className="z-dir-pill"
-                        onClick={() =>
-                          openCatalog({ category: cat.slug, subcategory: sub })
-                        }
-                      >
-                        {sub}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               ))}
             </div>
           </section>
