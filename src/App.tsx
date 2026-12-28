@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Star,
   Truck,
+  X,
 } from "lucide-react";
 import { DEFAULT_STORE, FONT_PRESETS } from "./data/defaultStore";
 import { ZawayaLogo, ZawayaMark } from "./components/ZawayaLogo";
@@ -175,19 +176,27 @@ export default function App() {
   }, [selectedCategory, selectedSubcategory, onlyOffers, searchTerm, sortBy]);
 
   const headerRef = useRef<HTMLElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [megaTop, setMegaTop] = useState<number>(110);
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  // Close MegaMenu on Escape and keep it anchored flush below the sticky header
+  // Close MegaMenu / Search panel on Escape and keep anchored flush below the sticky header
   useEffect(() => {
-    if (!megaOpen) return;
+    if (!megaOpen && !searchOpen) return;
     const measure = () => {
       if (headerRef.current) {
         setMegaTop(headerRef.current.getBoundingClientRect().bottom);
       }
     };
     measure();
+    if (searchOpen) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 40);
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMegaOpen(false);
+      if (e.key === "Escape") {
+        setMegaOpen(false);
+        setSearchOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", measure, { passive: true });
@@ -197,7 +206,7 @@ export default function App() {
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
-  }, [megaOpen]);
+  }, [megaOpen, searchOpen]);
 
   // Deep-link support: open full ProductPage (#product-<id>) or owner editor (#admin)
   useEffect(() => {
@@ -417,6 +426,22 @@ export default function App() {
     sortBy,
   ]);
 
+  const liveSearchMatches = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return [];
+    return store.products
+      .filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          (p.model ?? "").toLowerCase().includes(q) ||
+          p.subtitle.toLowerCase().includes(q) ||
+          p.subcategory.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.material.toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [store.products, searchTerm]);
+
   const filteredCatalogs = useMemo(
     () =>
       catalogFilterCat === "all"
@@ -435,9 +460,10 @@ export default function App() {
   }> = [
     {
       label: "الرئيسية",
-      active: view === "home" && !megaOpen,
+      active: view === "home" && !megaOpen && !searchOpen,
       action: () => {
         setMegaOpen(false);
+        setSearchOpen(false);
         setView("home");
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -447,13 +473,17 @@ export default function App() {
       label: "المنتجات",
       active: megaOpen || (view === "catalog" && !onlyOffers),
       hasMenu: true,
-      action: () => setMegaOpen((v) => !v),
+      action: () => {
+        setSearchOpen(false);
+        setMegaOpen((v) => !v);
+      },
     },
     {
       label: "العروض",
       active: view === "catalog" && onlyOffers && !megaOpen,
       action: () => {
         setMegaOpen(false);
+        setSearchOpen(false);
         openCatalog({ category: "all", offers: true });
       },
     },
@@ -462,6 +492,7 @@ export default function App() {
       active: view === "track" && !megaOpen,
       action: () => {
         setMegaOpen(false);
+        setSearchOpen(false);
         setView("track");
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
@@ -557,6 +588,19 @@ export default function App() {
           <div className="z-header-actions">
             <button
               type="button"
+              className={`z-search-icon-btn ${searchOpen ? "active" : ""}`}
+              onClick={() => {
+                setMegaOpen(false);
+                setSearchOpen((v) => !v);
+              }}
+              aria-label="بحث في المنتجات"
+              title="بحث"
+            >
+              <Search size={17} />
+            </button>
+
+            <button
+              type="button"
               className="z-icon-btn accent corner corner-sm"
               onClick={() => setCartOpen(true)}
               aria-label={`فتح السلة (${totalCartItems} منتجات)`}
@@ -588,88 +632,151 @@ export default function App() {
         />
       )}
 
+      {/* Slide-Down Global Search Panel */}
+      {searchOpen && (
+        <>
+          <div
+            className="z-search-backdrop"
+            style={{ "--z-mega-top": `${Math.max(0, Math.round(megaTop))}px` } as React.CSSProperties}
+            onClick={() => setSearchOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            className="z-search-panel"
+            style={{ "--z-mega-top": `${Math.max(0, Math.round(megaTop))}px` } as React.CSSProperties}
+            role="search"
+            aria-label="البحث في متجر زوايا"
+          >
+            <div className="z-container z-search-panel-inner">
+              <form
+                className="z-search-panel-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSearchOpen(false);
+                  setView("catalog");
+                  setSelectedCategory("all");
+                  setSelectedSubcategory("all");
+                  setOnlyOffers(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <div className="z-search-panel-field">
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    className="z-search-panel-input"
+                    placeholder="ابحث باسم المنتج أو رقم الموديل أو القسم..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      className="z-search-clear-btn"
+                      onClick={() => setSearchTerm("")}
+                      aria-label="مسح البحث"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="z-search-panel-close"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="إغلاق البحث"
+                >
+                  <X size={18} />
+                </button>
+              </form>
+
+              {searchTerm.trim() && (
+                <>
+                  {liveSearchMatches.length > 0 ? (
+                    <>
+                      <div className="z-search-results">
+                        {liveSearchMatches.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className="z-search-hit"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              openProductPage(p);
+                            }}
+                          >
+                            <img src={p.image} alt="" loading="lazy" />
+                            <div className="z-search-hit-body">
+                              <div className="z-search-hit-title">{p.title}</div>
+                              <div className="z-search-hit-meta">
+                                {p.subcategory && <span>{p.subcategory}</span>}
+                                {p.model && (
+                                  <span dir="ltr" style={{ fontFamily: "monospace" }}>
+                                    #{p.model}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <span className="z-search-hit-price">
+                              {p.price.toLocaleString("en-US")} ر.س
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="z-btn z-btn-burgundy z-btn-sm corner corner-sm"
+                        style={{ alignSelf: "flex-start" }}
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setView("catalog");
+                          setSelectedCategory("all");
+                          setSelectedSubcategory("all");
+                          setOnlyOffers(false);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        عرض جميع النتائج للبحث «{searchTerm.trim()}»
+                      </button>
+                    </>
+                  ) : (
+                    <p
+                      style={{
+                        margin: "0.25rem 0",
+                        fontSize: "0.86rem",
+                        color: "var(--z-muted)",
+                        fontWeight: 700,
+                      }}
+                    >
+                      لا توجد منتجات مطابقة لـ «{searchTerm.trim()}». جرّب البحث برقم الموديل أو كلمة أقصر.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
       {/* HOME VIEW */}
       {view === "home" && (
         <main>
           {banner && (
-            <section className="z-hero" aria-label="العروض الرئيسية">
-              <img
-                src={banner.image}
-                alt={banner.title}
-                className="z-hero-img"
-              />
-              <div
-                className={`z-hero-overlay ${
-                  banner.tone === "honey" ? "tone-honey" : ""
-                }`}
-              />
-              <div className="z-hero-glow" />
-
-              <div className="z-container z-hero-content">
-                <div>
-                  <div className="z-hero-kicker">
-                    <span
-                      style={{
-                        width: "10px",
-                        height: "10px",
-                        background: "var(--z-honey)",
-                        transform: "rotate(45deg)",
-                        display: "inline-block",
-                      }}
-                    />
-                    <span>{banner.badge}</span>
-                  </div>
-                  <h1 className="z-hero-title">{banner.title}</h1>
-                  <p className="z-hero-sub">{banner.subtitle}</p>
-                  <div className="z-hero-actions">
-                    <button
-                      type="button"
-                      className="z-btn z-btn-honey corner corner-sm"
-                      onClick={() => handleBannerTarget(banner.target)}
-                    >
-                      {banner.buttonText}
-                    </button>
-                    <button
-                      type="button"
-                      className="z-btn z-btn-ghost-light corner corner-sm"
-                      onClick={() => {
-                        setView("catalogs");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      <BookOpen size={17} />
-                      تصفّح الكتالوجات
-                    </button>
-                  </div>
-                </div>
-
-                {/* Glass Emblem Card */}
-                <div className="z-hero-emblem-card corner corner-lg">
-                  <ZawayaMark
-                    variant="glass"
-                    style={{ width: "148px", height: "128px" }}
-                  />
-                  <div
-                    style={{
-                      marginTop: "0.75rem",
-                      fontWeight: 900,
-                      fontSize: "1.15rem",
-                      color: "var(--z-cream)",
-                    }}
-                  >
-                    {store.settings.subtitle}
-                  </div>
-                  <div
-                    style={{
-                      marginTop: "0.25rem",
-                      fontSize: "0.82rem",
-                      color: "rgba(254, 245, 236, 0.78)",
-                    }}
-                  >
-                    {store.settings.tagline} · {store.settings.showroom}
-                  </div>
-                </div>
-              </div>
+            <section className="z-hero" aria-label={banner.title || "العروض الرئيسية"}>
+              <button
+                type="button"
+                className="z-hero-img-btn"
+                onClick={() => handleBannerTarget(banner.target)}
+                aria-label={banner.title || "عرض القسم"}
+              >
+                <img
+                  src={banner.image}
+                  alt={banner.title}
+                  className="z-hero-img"
+                  style={{ objectPosition: "center" }}
+                />
+              </button>
 
               {store.banners.length > 1 && (
                 <div className="z-hero-controls">
@@ -684,7 +791,7 @@ export default function App() {
                       )
                     }
                   >
-                    <ChevronRight size={18} />
+                    <ChevronRight size={16} />
                   </button>
                   {store.banners.map((b, i) => (
                     <button
@@ -705,7 +812,7 @@ export default function App() {
                       setSlide((s) => (s + 1) % store.banners.length)
                     }
                   >
-                    <ChevronLeft size={18} />
+                    <ChevronLeft size={16} />
                   </button>
                 </div>
               )}
@@ -1232,20 +1339,18 @@ export default function App() {
                       >
                         {filteredProducts.length} منتج
                       </span>
-                      <div
-                        className="z-search-wrap"
-                        style={{ maxWidth: "300px", minWidth: "180px" }}
-                      >
-                        <Search size={15} />
-                        <input
-                          type="search"
-                          className="z-input"
-                          style={{ height: "38px", paddingBlock: 0, borderRadius: "999px" }}
-                          placeholder="ابحث بالاسم أو الموديل..."
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                      </div>
+                      {searchTerm.trim() && (
+                        <span className="z-active-search-chip">
+                          <span>البحث: {searchTerm.trim()}</span>
+                          <button
+                            type="button"
+                            onClick={() => setSearchTerm("")}
+                            aria-label="مسح البحث"
+                          >
+                            <X size={13} />
+                          </button>
+                        </span>
+                      )}
                       <button
                         type="button"
                         className={`z-compact-pill ${onlyOffers ? "active" : ""}`}
@@ -1280,92 +1385,16 @@ export default function App() {
                 <>
                   {/* Distinctive Department Hero Banner */}
                   <section
-                    className="z-dept-banner corner corner-lg"
+                    className="z-dept-banner"
                     aria-label={`بنر قسم ${activeCategoryObj.name}`}
+                    style={{ borderRadius: "10px" }}
                   >
                     <img
                       src={activeCategoryObj.image}
                       alt={activeCategoryObj.name}
                       className="z-dept-banner-img"
+                      style={{ objectPosition: "center" }}
                     />
-                    <div className="z-dept-banner-overlay" />
-                    <div className="z-dept-banner-glow" />
-
-                    <div className="z-dept-banner-inner">
-                      <div>
-                        <div className="z-dept-kicker">
-                          <span
-                            style={{
-                              width: "8px",
-                              height: "8px",
-                              background: "var(--z-honey)",
-                              transform: "rotate(45deg)",
-                              display: "inline-block",
-                            }}
-                          />
-                          <span>قسم رئيسي · {store.settings.name}</span>
-                        </div>
-                        <h1 className="z-dept-title">{activeCategoryObj.name}</h1>
-                        <p className="z-dept-desc">{activeCategoryObj.description}</p>
-                        <div className="z-dept-stats">
-                          <span className="z-dept-stat honey">
-                            {
-                              store.products.filter(
-                                (p) => p.category === activeCategoryObj.slug
-                              ).length
-                            }{" "}
-                            منتج في القسم
-                          </span>
-                          <span className="z-dept-stat">
-                            {activeCategoryObj.subcategories.length} أقسام فرعية
-                          </span>
-                          {store.products.some(
-                            (p) =>
-                              p.category === activeCategoryObj.slug &&
-                              (p.tags.includes("offer") ||
-                                (p.oldPrice && p.oldPrice > p.price))
-                          ) && (
-                            <span className="z-dept-stat">
-                              {
-                                store.products.filter(
-                                  (p) =>
-                                    p.category === activeCategoryObj.slug &&
-                                    (p.tags.includes("offer") ||
-                                      (p.oldPrice && p.oldPrice > p.price))
-                                ).length
-                              }{" "}
-                              عروض متوفرة
-                            </span>
-                          )}
-                          <a
-                            href={`https://wa.me/${store.settings.whatsapp}?text=${encodeURIComponent(
-                              `مرحباً ${store.settings.name}، أرغب بتسعير جملة أو استشارة لمنتجات قسم ${activeCategoryObj.name}.`
-                            )}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="z-btn z-btn-honey z-btn-sm corner corner-sm"
-                          >
-                            <MessageCircle size={15} />
-                            تسعير القسم عبر واتساب
-                          </a>
-                        </div>
-                      </div>
-
-                      <div className="z-dept-visual corner">
-                        <IsometricCategoryIcon type={activeCategoryObj.iconKey} />
-                        <strong style={{ fontSize: "0.92rem", color: "var(--z-cream)" }}>
-                          {activeCategoryObj.name}
-                        </strong>
-                        <span
-                          style={{
-                            fontSize: "0.74rem",
-                            color: "rgba(254, 245, 236, 0.78)",
-                          }}
-                        >
-                          جملة وقطاعي · توصيل وتركيب
-                        </span>
-                      </div>
-                    </div>
                   </section>
 
                   {/* Subcategories as Visual Page Cards directly BELOW the Banner */}
@@ -1419,22 +1448,106 @@ export default function App() {
                     </div>
                   </section>
 
-                  {/* Compact Search / Sort / Offers Bar */}
-                  <div className="z-filter-bar corner corner-sm">
-                    <div className="z-search-wrap">
-                      <Search size={17} />
-                      <input
-                        type="search"
-                        className="z-input"
-                        placeholder={`ابحث في ${activeCategoryObj.name} بالاسم أو رقم الموديل...`}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
+                  {/* Compact Sort / Offers Bar (Search moved to top header magnifying glass) */}
+                  <div className="z-filter-bar-compact">
+                    <div className="z-filter-bar-controls">
+                      <select
+                        className="z-select"
+                        style={{
+                          width: "auto",
+                          minWidth: "155px",
+                          height: "38px",
+                          paddingBlock: 0,
+                        }}
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                        aria-label="ترتيب المنتجات"
+                      >
+                        <option value="default">الترتيب الافتراضي</option>
+                        <option value="price-asc">السعر: من الأقل للأعلى</option>
+                        <option value="price-desc">السعر: من الأعلى للأقل</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        className={`z-chip corner corner-sm ${
+                          onlyOffers ? "active" : ""
+                        }`}
+                        onClick={() => setOnlyOffers((v) => !v)}
+                      >
+                        {onlyOffers && (
+                          <Check
+                            size={13}
+                            style={{ marginInlineEnd: "4px", verticalAlign: "middle" }}
+                          />
+                        )}
+                        العروض فقط
+                      </button>
+
+                      {searchTerm.trim() && (
+                        <span className="z-active-search-chip">
+                          <span>البحث: {searchTerm.trim()}</span>
+                          <button
+                            type="button"
+                            onClick={() => setSearchTerm("")}
+                            aria-label="مسح البحث"
+                          >
+                            <X size={13} />
+                          </button>
+                        </span>
+                      )}
                     </div>
 
+                    <span
+                      style={{
+                        fontSize: "0.82rem",
+                        color: "var(--z-muted)",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {filteredProducts.length} منتج
+                    </span>
+                  </div>
+
+                  <div className="z-products-heading-row">
+                    <h2 className="z-products-heading">
+                      <span className="z-title-diamond" />
+                      {activeCategoryObj.name}
+                    </h2>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="z-section-head">
+                <div>
+                  <h1 className="z-section-title">
+                    <span className="z-title-diamond" />
+                    {onlyOffers
+                      ? "العروض والخصومات"
+                      : searchTerm.trim()
+                      ? `نتائج البحث: «${searchTerm.trim()}»`
+                      : "جميع منتجات زوايا للأثاث"}
+                  </h1>
+                  <p className="z-section-sub">
+                    عرض {filteredProducts.length} منتج · أسعار قطاعي واضحة مع تسعير
+                    جملة للكميات
+                  </p>
+                </div>
+              </div>
+
+              <div className="z-filter-bar-compact" style={{ flexDirection: "column", alignItems: "stretch" }}>
+                <div className="z-filter-bar-controls" style={{ justifyContent: "space-between" }}>
+                  <div className="z-filter-bar-controls">
                     <select
                       className="z-select"
-                      style={{ width: "auto", minWidth: "170px" }}
+                      style={{
+                        width: "auto",
+                        minWidth: "155px",
+                        height: "38px",
+                        paddingBlock: 0,
+                      }}
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                       aria-label="ترتيب المنتجات"
@@ -1459,82 +1572,21 @@ export default function App() {
                       )}
                       العروض فقط
                     </button>
+
+                    {searchTerm.trim() && (
+                      <span className="z-active-search-chip">
+                        <span>البحث: {searchTerm.trim()}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSearchTerm("")}
+                          aria-label="مسح البحث"
+                        >
+                          <X size={13} />
+                        </button>
+                      </span>
+                    )}
                   </div>
-
-                  <div className="z-products-heading-row">
-                    <h2 className="z-products-heading">
-                      <span className="z-title-diamond" />
-                      المنتجات العامة — {activeCategoryObj.name}
-                    </h2>
-                    <span
-                      style={{
-                        fontSize: "0.84rem",
-                        color: "var(--z-muted)",
-                        fontWeight: 700,
-                      }}
-                    >
-                      {filteredProducts.length} منتج
-                    </span>
-                  </div>
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="z-section-head">
-                <div>
-                  <h1 className="z-section-title">
-                    <span className="z-title-diamond" />
-                    {onlyOffers
-                      ? "العروض والخصومات"
-                      : "جميع منتجات زوايا للأثاث"}
-                  </h1>
-                  <p className="z-section-sub">
-                    عرض {filteredProducts.length} منتج · أسعار قطاعي واضحة مع تسعير
-                    جملة للكميات
-                  </p>
                 </div>
-              </div>
-
-              <div className="z-filter-bar corner corner-sm">
-                <div className="z-search-wrap">
-                  <Search size={17} />
-                  <input
-                    type="search"
-                    className="z-input"
-                    placeholder="ابحث باسم المنتج أو رقم الموديل أو القسم..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-
-                <select
-                  className="z-select"
-                  style={{ width: "auto", minWidth: "170px" }}
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  aria-label="ترتيب المنتجات"
-                >
-                  <option value="default">الترتيب الافتراضي</option>
-                  <option value="price-asc">السعر: من الأقل للأعلى</option>
-                  <option value="price-desc">السعر: من الأعلى للأقل</option>
-                </select>
-
-                <button
-                  type="button"
-                  className={`z-chip corner corner-sm ${
-                    onlyOffers ? "active" : ""
-                  }`}
-                  onClick={() => setOnlyOffers((v) => !v)}
-                >
-                  {onlyOffers && (
-                    <Check
-                      size={13}
-                      style={{ marginInlineEnd: "4px", verticalAlign: "middle" }}
-                    />
-                  )}
-                  العروض فقط
-                </button>
 
                 {/* Main Category Pills shown ONLY on All-Products view */}
                 <div className="z-chip-row" style={{ width: "100%" }}>

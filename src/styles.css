@@ -150,7 +150,7 @@ a {
 }
 
 .z-header .z-container {
-  padding-inline: 0.45rem;
+  padding-inline: 0.28rem;
 }
 
 @media (min-width: 768px) {
@@ -163,7 +163,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.2rem;
+  gap: 0.12rem;
   min-height: 54px;
   flex-wrap: nowrap;
 }
@@ -188,7 +188,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.05rem;
+  gap: 0.04rem;
   flex: 1;
   min-width: 0;
   overflow-x: auto;
@@ -209,14 +209,22 @@ a {
   background: transparent;
   border: 0;
   color: rgba(254, 245, 236, 0.94);
-  font-size: 0.65rem;
+  font-size: 0.56rem;
   font-weight: 800;
-  padding: 0.32rem 0.28rem;
+  padding: 0.28rem 0.15rem;
   border-radius: 5px;
   transition: background 0.18s ease, color 0.18s ease;
   white-space: nowrap;
   flex-shrink: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 390px) {
+  .z-nav-btn {
+    font-size: 0.62rem;
+    padding: 0.3rem 0.22rem;
+    letter-spacing: -0.015em;
+  }
 }
 
 @media (min-width: 460px) {
@@ -243,7 +251,7 @@ a {
 .z-header-actions {
   display: flex;
   align-items: center;
-  gap: 0.22rem;
+  gap: 0.12rem;
   flex-shrink: 0;
 }
 
@@ -253,17 +261,45 @@ a {
   }
 }
 
+.z-search-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(254, 245, 236, 0.95);
+  flex-shrink: 0;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.z-search-icon-btn:hover,
+.z-search-icon-btn.active {
+  background: rgba(254, 245, 236, 0.18);
+  color: #FFFFFF;
+}
+
+@media (min-width: 768px) {
+  .z-search-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 .z-icon-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   border: 1px solid rgba(254, 245, 236, 0.24);
   background: rgba(254, 245, 236, 0.1);
   color: var(--z-cream);
-  padding: 0.34rem 0.38rem;
-  font-size: 0.8rem;
+  padding: 0.28rem 0.3rem;
+  font-size: 0.76rem;
   font-weight: 700;
   transition: transform 0.16s ease, background 0.16s ease;
   flex-shrink: 0;
@@ -271,7 +307,9 @@ a {
 
 @media (min-width: 768px) {
   .z-icon-btn {
+    gap: 0.35rem;
     padding: 0.5rem 0.78rem;
+    font-size: 0.8rem;
   }
 }
 
@@ -464,14 +502,25 @@ a {
   }
 }
 
+.z-hero-img-btn {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .z-hero-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: left center;
-  transition: transform 0.9s ease, opacity 0.4s ease;
+  object-position: center;
+  transition: transform 0.6s ease, opacity 0.4s ease;
 }
 
 .z-hero-overlay {
@@ -1925,7 +1974,7 @@ a {
   text-overflow: ellipsis;
 }
 
-/* Department Hero Banner: 1200 × 500 proportions across all screens */
+/* Department Hero Banner: Pure image 1200 × 500 proportions across all screens */
 .z-dept-banner {
   position: relative;
   overflow: hidden;
@@ -1933,12 +1982,11 @@ a {
   max-width: 1200px;
   aspect-ratio: 1200 / 500;
   margin-inline: auto;
-  display: flex;
-  align-items: center;
-  background: var(--z-deep);
-  color: var(--z-cream);
-  box-shadow: var(--z-shadow-md);
-  margin-bottom: 1.35rem;
+  display: block;
+  border-radius: 10px;
+  background: var(--z-surface-soft);
+  box-shadow: var(--z-shadow-sm);
+  margin-bottom: 1.25rem;
 }
 
 .z-dept-banner-img {
@@ -1947,7 +1995,7 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: left center;
+  object-position: center;
 }
 
 .z-dept-banner-overlay {
@@ -4273,4 +4321,235 @@ a {
   border-color: var(--z-burgundy);
   color: var(--z-burgundy);
 }
+
+/* =========================================================
+   Global Header Search Dropdown (Magnifying Glass Trigger)
+   ========================================================= */
+.z-search-backdrop {
+  position: fixed;
+  top: var(--z-mega-top, 110px);
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 39;
+  background: rgba(30, 8, 14, 0.36);
+  backdrop-filter: blur(2px);
+  animation: zFadeIn 0.14s ease;
+}
+
+.z-search-panel {
+  position: fixed;
+  top: var(--z-mega-top, 110px);
+  inset-inline: 0;
+  z-index: 53;
+  background: #FFFFFF;
+  color: var(--z-deep);
+  border-bottom: 2px solid var(--z-honey);
+  box-shadow: 0 20px 48px rgba(34, 8, 16, 0.22);
+  max-height: calc(100vh - var(--z-mega-top, 110px));
+  overflow-y: auto;
+  animation: zFadeIn 0.16s ease;
+}
+
+.z-search-panel-inner {
+  padding-block: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.z-search-panel-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.z-search-panel-field {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.z-search-panel-field > svg {
+  position: absolute;
+  inset-inline-start: 0.85rem;
+  color: var(--z-muted);
+  pointer-events: none;
+}
+
+.z-search-panel-input {
+  width: 100%;
+  height: 44px;
+  padding-inline: 2.55rem 2.4rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(57, 15, 27, 0.18);
+  background: var(--z-cream);
+  color: var(--z-deep);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.z-search-panel-input:focus {
+  outline: none;
+  border-color: var(--z-burgundy);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(118, 29, 51, 0.1);
+}
+
+.z-search-panel-input::-webkit-search-cancel-button,
+.z-search-panel-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.z-search-clear-btn {
+  position: absolute;
+  inset-inline-end: 0.55rem;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(57, 15, 27, 0.08);
+  color: var(--z-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.z-search-panel-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--z-border);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--z-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.z-search-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 720px) {
+  .z-search-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.z-search-hit {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid rgba(57, 15, 27, 0.1);
+  background: #FFFFFF;
+  color: var(--z-deep);
+  text-align: start;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.z-search-hit:hover {
+  border-color: var(--z-rose);
+  background: var(--z-cream);
+}
+
+.z-search-hit img {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  object-fit: contain;
+  background: var(--z-cream);
+  border: 1px solid rgba(57, 15, 27, 0.08);
+  flex-shrink: 0;
+}
+
+.z-search-hit-body {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.z-search-hit-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.z-search-hit-meta {
+  font-size: 0.72rem;
+  color: var(--z-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.1rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.z-search-hit-price {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: var(--z-burgundy);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.z-active-search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(118, 29, 51, 0.08);
+  border: 1px solid rgba(118, 29, 51, 0.2);
+  color: var(--z-burgundy);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.z-active-search-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.z-filter-bar-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  margin-bottom: 1.15rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--z-surface);
+  border: 1px solid var(--z-border);
+  border-radius: 10px;
+  box-shadow: var(--z-shadow-sm);
+}
+
+.z-filter-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 
