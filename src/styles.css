@@ -1760,3 +1760,358 @@ a {
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
 }
+
+/* =========================================================
+   Dedicated Department Page (Banner + Subcategory Cards)
+   ========================================================= */
+.z-dept-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.z-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--z-muted);
+}
+
+.z-breadcrumb button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--z-burgundy);
+  font-weight: 800;
+}
+
+.z-breadcrumb button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.z-breadcrumb-current {
+  color: var(--z-deep);
+  font-weight: 900;
+}
+
+.z-dept-banner {
+  position: relative;
+  overflow: hidden;
+  min-height: 250px;
+  display: flex;
+  align-items: center;
+  background: var(--z-deep);
+  color: var(--z-cream);
+  box-shadow: var(--z-shadow-md);
+  margin-bottom: 1.75rem;
+}
+
+@media (min-width: 768px) {
+  .z-dept-banner {
+    min-height: 280px;
+  }
+}
+
+.z-dept-banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+
+.z-dept-banner-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to left,
+    rgba(57, 15, 27, 0.96) 0%,
+    rgba(118, 29, 51, 0.86) 44%,
+    rgba(57, 15, 27, 0.34) 100%
+  );
+}
+
+.z-dept-banner-glow {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(239, 156, 31, 0.28) 0%, transparent 72%);
+  bottom: -110px;
+  inset-inline-start: 14%;
+  pointer-events: none;
+}
+
+.z-dept-banner-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 2rem 1.4rem;
+}
+
+@media (min-width: 768px) {
+  .z-dept-banner-inner {
+    grid-template-columns: 1.35fr 0.65fr;
+    padding: 2.5rem 2.75rem;
+  }
+}
+
+.z-dept-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--z-honey);
+  margin-bottom: 0.45rem;
+}
+
+.z-dept-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.55rem);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--z-cream);
+}
+
+.z-dept-desc {
+  margin: 0.6rem 0 1.1rem;
+  max-width: 580px;
+  font-size: 0.96rem;
+  line-height: 1.75;
+  color: rgba(254, 245, 236, 0.9);
+}
+
+.z-dept-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.z-dept-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.78rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(254, 245, 236, 0.14);
+  border: 1px solid rgba(254, 245, 236, 0.24);
+  color: var(--z-cream);
+  border-radius: 6px;
+}
+
+.z-dept-stat.honey {
+  background: rgba(239, 156, 31, 0.22);
+  border-color: var(--z-honey);
+  color: #FFE4AD;
+}
+
+.z-dept-visual {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 1.35rem 1.25rem;
+  background: rgba(57, 15, 27, 0.48);
+  border: 1px solid rgba(254, 245, 236, 0.26);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--z-shadow-lg);
+  justify-self: end;
+  min-width: 190px;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .z-dept-visual {
+    display: flex;
+  }
+}
+
+.z-dept-visual .z-iso-icon {
+  width: 82px;
+  height: 70px;
+}
+
+/* Subcategories Visual Page Cards below Banner */
+.z-subpages-sec {
+  margin-bottom: 1.65rem;
+}
+
+.z-subpages-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.z-subpages-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--z-deep);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.z-subpages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.7rem;
+}
+
+@media (min-width: 560px) {
+  .z-subpages-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .z-subpages-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+  }
+}
+
+@media (min-width: 1140px) {
+  .z-subpages-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.z-subpage-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid var(--z-border);
+  background: var(--z-surface);
+  padding: 0;
+  text-align: start;
+  border-radius: 10px;
+  box-shadow: var(--z-shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.z-subpage-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--z-rose);
+  box-shadow: var(--z-shadow-md);
+}
+
+.z-subpage-card.active {
+  border-color: var(--z-honey);
+  background: #FFF9EF;
+  box-shadow: 0 10px 26px rgba(239, 156, 31, 0.25);
+}
+
+.z-subpage-media {
+  position: relative;
+  height: 92px;
+  width: 100%;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--z-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.z-subpage-media.cover img {
+  object-fit: cover;
+  padding: 0;
+}
+
+.z-subpage-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.35rem;
+  transition: transform 0.35s ease;
+}
+
+.z-subpage-card:hover .z-subpage-media img {
+  transform: scale(1.06);
+}
+
+.z-subpage-badge {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(57, 15, 27, 0.85);
+  color: var(--z-cream);
+}
+
+.z-subpage-card.active .z-subpage-badge {
+  background: var(--z-honey);
+  color: var(--z-deep);
+}
+
+.z-subpage-body {
+  padding: 0.62rem 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.z-subpage-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--z-deep);
+  line-height: 1.3;
+}
+
+.z-subpage-card.active .z-subpage-name {
+  color: var(--z-burgundy);
+}
+
+.z-subpage-arrow {
+  color: var(--z-muted);
+  flex-shrink: 0;
+}
+
+.z-subpage-card.active .z-subpage-arrow {
+  color: var(--z-burgundy);
+}
+
+.z-products-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.z-products-heading {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--z-deep);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

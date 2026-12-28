@@ -967,152 +967,411 @@ export default function App() {
         </main>
       )}
 
-      {/* PRODUCTS CATALOG VIEW WITH SUBCATEGORIES */}
+      {/* PRODUCTS CATALOG VIEW — Dedicated Department Page OR All-Products Directory */}
       {view === "catalog" && (
-        <main className="z-container z-section">
-          <div className="z-section-head">
-            <div>
-              <h1 className="z-section-title">
-                <span className="z-title-diamond" />
-                {onlyOffers
-                  ? "العروض والخصومات"
-                  : activeCategoryObj
-                  ? activeCategoryObj.name
-                  : "جميع منتجات زوايا للأثاث"}
-                {selectedSubcategory !== "all" ? ` — ${selectedSubcategory}` : ""}
-              </h1>
-              <p className="z-section-sub">
-                عرض {filteredProducts.length} منتج · أسعار قطاعي واضحة مع تسعير
-                جملة للكميات
-              </p>
-            </div>
-            <button
-              type="button"
-              className="z-btn z-btn-outline z-btn-sm"
-              onClick={() => setEditorOpen(true)}
-            >
-              <Sliders size={15} />
-              إضافة / تعديل منتج
-            </button>
-          </div>
-
-          <div className="z-filter-bar corner corner-sm">
-            <div className="z-search-wrap">
-              <Search size={17} />
-              <input
-                type="search"
-                className="z-input"
-                placeholder="ابحث باسم المنتج أو القسم الفرعي..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-
-            <select
-              className="z-select"
-              style={{ width: "auto", minWidth: "170px" }}
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              aria-label="ترتيب المنتجات"
-            >
-              <option value="default">الترتيب الافتراضي</option>
-              <option value="price-asc">السعر: من الأقل للأعلى</option>
-              <option value="price-desc">السعر: من الأعلى للأقل</option>
-            </select>
-
-            <button
-              type="button"
-              className={`z-chip corner corner-sm ${onlyOffers ? "active" : ""}`}
-              onClick={() => setOnlyOffers((v) => !v)}
-            >
-              {onlyOffers && (
-                <Check
-                  size={13}
-                  style={{ marginInlineEnd: "4px", verticalAlign: "middle" }}
-                />
-              )}
-              العروض فقط
-            </button>
-
-            {/* Main Category Pills */}
-            <div className="z-chip-row" style={{ width: "100%" }}>
-              <button
-                type="button"
-                className={`z-chip corner corner-sm ${
-                  selectedCategory === "all" ? "active" : ""
-                }`}
-                onClick={() => {
-                  setSelectedCategory("all");
-                  setSelectedSubcategory("all");
-                }}
-              >
-                الكل ({store.products.length})
-              </button>
-              {store.categories.map((c) => {
-                const count = store.products.filter(
-                  (p) => p.category === c.slug
-                ).length;
-                return (
+        <main
+          className="z-container z-section"
+          style={activeCategoryObj ? { paddingTop: "1.65rem" } : undefined}
+        >
+          {activeCategoryObj ? (
+            <>
+              {/* Breadcrumb & actions ABOVE the banner */}
+              <div className="z-dept-top">
+                <nav className="z-breadcrumb" aria-label="مسار التنقل">
                   <button
-                    key={c.slug}
                     type="button"
-                    className={`z-chip corner corner-sm ${
-                      selectedCategory === c.slug ? "active" : ""
-                    }`}
                     onClick={() => {
-                      setSelectedCategory(c.slug);
-                      setSelectedSubcategory("all");
+                      setView("home");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   >
-                    {c.name} ({count})
+                    الرئيسية
                   </button>
-                );
-              })}
-            </div>
+                  <ChevronLeft size={14} aria-hidden="true" />
+                  {selectedSubcategory !== "all" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSubcategory("all")}
+                      >
+                        {activeCategoryObj.name}
+                      </button>
+                      <ChevronLeft size={14} aria-hidden="true" />
+                      <span className="z-breadcrumb-current">
+                        {selectedSubcategory}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="z-breadcrumb-current">
+                      {activeCategoryObj.name}
+                    </span>
+                  )}
+                </nav>
 
-            {/* Subcategory Chips for Selected Main Category */}
-            {activeCategoryObj && (
-              <div className="z-subcat-bar">
-                <span className="z-subcat-label">
-                  الأقسام الفرعية داخل «{activeCategoryObj.name}»:
-                </span>
-                <div className="z-chip-row">
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <button
                     type="button"
-                    className={`z-subcat-chip ${
+                    className="z-btn z-btn-outline z-btn-sm"
+                    onClick={() => setEditorOpen(true)}
+                  >
+                    <Sliders size={14} />
+                    إضافة / تعديل منتج
+                  </button>
+                </div>
+              </div>
+
+              {/* Distinctive Department Hero Banner */}
+              <section
+                className="z-dept-banner corner corner-lg"
+                aria-label={`بنر قسم ${activeCategoryObj.name}`}
+              >
+                <img
+                  src={activeCategoryObj.image}
+                  alt={activeCategoryObj.name}
+                  className="z-dept-banner-img"
+                />
+                <div className="z-dept-banner-overlay" />
+                <div className="z-dept-banner-glow" />
+
+                <div className="z-dept-banner-inner">
+                  <div>
+                    <div className="z-dept-kicker">
+                      <span
+                        style={{
+                          width: "8px",
+                          height: "8px",
+                          background: "var(--z-honey)",
+                          transform: "rotate(45deg)",
+                          display: "inline-block",
+                        }}
+                      />
+                      <span>
+                        {selectedSubcategory !== "all"
+                          ? activeCategoryObj.name
+                          : `قسم رئيسي · ${store.settings.name}`}
+                      </span>
+                    </div>
+                    <h1 className="z-dept-title">
+                      {selectedSubcategory !== "all"
+                        ? selectedSubcategory
+                        : activeCategoryObj.name}
+                    </h1>
+                    <p className="z-dept-desc">
+                      {activeSubcatHighlight ?? activeCategoryObj.description}
+                    </p>
+                    <div className="z-dept-stats">
+                      <span className="z-dept-stat honey">
+                        {
+                          store.products.filter(
+                            (p) => p.category === activeCategoryObj.slug
+                          ).length
+                        }{" "}
+                        منتج في القسم
+                      </span>
+                      <span className="z-dept-stat">
+                        {activeCategoryObj.subcategories.length} أقسام فرعية
+                      </span>
+                      {store.products.some(
+                        (p) =>
+                          p.category === activeCategoryObj.slug &&
+                          (p.tags.includes("offer") ||
+                            (p.oldPrice && p.oldPrice > p.price))
+                      ) && (
+                        <span className="z-dept-stat">
+                          {
+                            store.products.filter(
+                              (p) =>
+                                p.category === activeCategoryObj.slug &&
+                                (p.tags.includes("offer") ||
+                                  (p.oldPrice && p.oldPrice > p.price))
+                            ).length
+                          }{" "}
+                          عروض متوفرة
+                        </span>
+                      )}
+                      <a
+                        href={`https://wa.me/${store.settings.whatsapp}?text=${encodeURIComponent(
+                          `مرحباً ${store.settings.name}، أرغب بتسعير جملة أو استشارة لمنتجات قسم ${activeCategoryObj.name}${
+                            selectedSubcategory !== "all"
+                              ? ` — ${selectedSubcategory}`
+                              : ""
+                          }.`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="z-btn z-btn-honey z-btn-sm corner corner-sm"
+                      >
+                        <MessageCircle size={15} />
+                        تسعير القسم عبر واتساب
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="z-dept-visual corner">
+                    <IsometricCategoryIcon type={activeCategoryObj.iconKey} />
+                    <strong style={{ fontSize: "0.92rem", color: "var(--z-cream)" }}>
+                      {activeCategoryObj.name}
+                    </strong>
+                    <span
+                      style={{
+                        fontSize: "0.74rem",
+                        color: "rgba(254, 245, 236, 0.78)",
+                      }}
+                    >
+                      جملة وقطاعي · توصيل وتركيب
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Subcategories as Visual Page Cards directly BELOW the Banner */}
+              <section
+                className="z-subpages-sec"
+                aria-label={`الأقسام الفرعية داخل ${activeCategoryObj.name}`}
+              >
+                <div className="z-subpages-head">
+                  <h2 className="z-subpages-title">
+                    <span className="z-title-diamond" />
+                    الأقسام الفرعية داخل {activeCategoryObj.name}
+                  </h2>
+                  {selectedSubcategory !== "all" && (
+                    <button
+                      type="button"
+                      className="z-link-more"
+                      onClick={() => setSelectedSubcategory("all")}
+                    >
+                      عرض كل منتجات القسم
+                    </button>
+                  )}
+                </div>
+
+                <div className="z-subpages-grid">
+                  {/* "All products in this department" card */}
+                  <button
+                    type="button"
+                    className={`z-subpage-card ${
                       selectedSubcategory === "all" ? "active" : ""
                     }`}
                     onClick={() => setSelectedSubcategory("all")}
                   >
-                    كل {activeCategoryObj.name}
+                    <div className="z-subpage-media cover">
+                      <img
+                        src={activeCategoryObj.image}
+                        alt={`كل ${activeCategoryObj.name}`}
+                        loading="lazy"
+                      />
+                      <span className="z-subpage-badge">
+                        {
+                          store.products.filter(
+                            (p) => p.category === activeCategoryObj.slug
+                          ).length
+                        }
+                      </span>
+                    </div>
+                    <div className="z-subpage-body">
+                      <span className="z-subpage-name">الكل في القسم</span>
+                      <ChevronLeft size={15} className="z-subpage-arrow" />
+                    </div>
                   </button>
+
                   {activeCategoryObj.subcategories.map((sub) => {
-                    const subCount = store.products.filter(
+                    const subProducts = store.products.filter(
                       (p) =>
                         p.category === activeCategoryObj.slug &&
                         p.subcategory === sub
-                    ).length;
+                    );
+                    const subThumb =
+                      subProducts[0]?.image ?? activeCategoryObj.image;
+                    const isActive = selectedSubcategory === sub;
                     return (
                       <button
                         key={sub}
                         type="button"
-                        className={`z-subcat-chip ${
-                          selectedSubcategory === sub ? "active" : ""
-                        }`}
+                        className={`z-subpage-card ${isActive ? "active" : ""}`}
                         onClick={() => setSelectedSubcategory(sub)}
                       >
-                        {sub}
-                        {subCount > 0 ? ` (${subCount})` : ""}
+                        <div
+                          className={`z-subpage-media ${
+                            subProducts[0]?.image ? "" : "cover"
+                          }`}
+                        >
+                          <img src={subThumb} alt={sub} loading="lazy" />
+                          <span className="z-subpage-badge">
+                            {subProducts.length}
+                          </span>
+                        </div>
+                        <div className="z-subpage-body">
+                          <span className="z-subpage-name">{sub}</span>
+                          <ChevronLeft size={15} className="z-subpage-arrow" />
+                        </div>
                       </button>
                     );
                   })}
                 </div>
+
                 {activeSubcatHighlight && (
-                  <div className="z-subcat-note">{activeSubcatHighlight}</div>
+                  <div className="z-subcat-note" style={{ marginTop: "0.9rem", borderRadius: "6px" }}>
+                    {activeSubcatHighlight}
+                  </div>
                 )}
+              </section>
+
+              {/* Compact Search / Sort / Offers Bar (NO main categories list inside a department!) */}
+              <div className="z-filter-bar corner corner-sm">
+                <div className="z-search-wrap">
+                  <Search size={17} />
+                  <input
+                    type="search"
+                    className="z-input"
+                    placeholder={`ابحث داخل ${activeCategoryObj.name}...`}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+
+                <select
+                  className="z-select"
+                  style={{ width: "auto", minWidth: "170px" }}
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  aria-label="ترتيب المنتجات"
+                >
+                  <option value="default">الترتيب الافتراضي</option>
+                  <option value="price-asc">السعر: من الأقل للأعلى</option>
+                  <option value="price-desc">السعر: من الأعلى للأقل</option>
+                </select>
+
+                <button
+                  type="button"
+                  className={`z-chip corner corner-sm ${
+                    onlyOffers ? "active" : ""
+                  }`}
+                  onClick={() => setOnlyOffers((v) => !v)}
+                >
+                  {onlyOffers && (
+                    <Check
+                      size={13}
+                      style={{ marginInlineEnd: "4px", verticalAlign: "middle" }}
+                    />
+                  )}
+                  العروض فقط
+                </button>
               </div>
-            )}
-          </div>
+
+              <div className="z-products-heading-row">
+                <h2 className="z-products-heading">
+                  <span className="z-title-diamond" />
+                  {selectedSubcategory !== "all"
+                    ? `منتجات ${selectedSubcategory}`
+                    : `المنتجات العامة — ${activeCategoryObj.name}`}
+                </h2>
+                <span style={{ fontSize: "0.84rem", color: "var(--z-muted)", fontWeight: 700 }}>
+                  {filteredProducts.length} منتج
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="z-section-head">
+                <div>
+                  <h1 className="z-section-title">
+                    <span className="z-title-diamond" />
+                    {onlyOffers
+                      ? "العروض والخصومات"
+                      : "جميع منتجات زوايا للأثاث"}
+                  </h1>
+                  <p className="z-section-sub">
+                    عرض {filteredProducts.length} منتج · أسعار قطاعي واضحة مع تسعير
+                    جملة للكميات
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="z-btn z-btn-outline z-btn-sm"
+                  onClick={() => setEditorOpen(true)}
+                >
+                  <Sliders size={15} />
+                  إضافة / تعديل منتج
+                </button>
+              </div>
+
+              <div className="z-filter-bar corner corner-sm">
+                <div className="z-search-wrap">
+                  <Search size={17} />
+                  <input
+                    type="search"
+                    className="z-input"
+                    placeholder="ابحث باسم المنتج أو القسم الفرعي..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+
+                <select
+                  className="z-select"
+                  style={{ width: "auto", minWidth: "170px" }}
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  aria-label="ترتيب المنتجات"
+                >
+                  <option value="default">الترتيب الافتراضي</option>
+                  <option value="price-asc">السعر: من الأقل للأعلى</option>
+                  <option value="price-desc">السعر: من الأعلى للأقل</option>
+                </select>
+
+                <button
+                  type="button"
+                  className={`z-chip corner corner-sm ${
+                    onlyOffers ? "active" : ""
+                  }`}
+                  onClick={() => setOnlyOffers((v) => !v)}
+                >
+                  {onlyOffers && (
+                    <Check
+                      size={13}
+                      style={{ marginInlineEnd: "4px", verticalAlign: "middle" }}
+                    />
+                  )}
+                  العروض فقط
+                </button>
+
+                {/* Main Category Pills shown ONLY on All-Products view */}
+                <div className="z-chip-row" style={{ width: "100%" }}>
+                  <button
+                    type="button"
+                    className={`z-chip corner corner-sm ${
+                      selectedCategory === "all" ? "active" : ""
+                    }`}
+                    onClick={() => {
+                      setSelectedCategory("all");
+                      setSelectedSubcategory("all");
+                    }}
+                  >
+                    الكل ({store.products.length})
+                  </button>
+                  {store.categories.map((c) => {
+                    const count = store.products.filter(
+                      (p) => p.category === c.slug
+                    ).length;
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        className="z-chip corner corner-sm"
+                        onClick={() => {
+                          setSelectedCategory(c.slug);
+                          setSelectedSubcategory("all");
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        {c.name} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
 
           {filteredProducts.length === 0 ? (
             <div
