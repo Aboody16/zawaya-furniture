@@ -200,7 +200,7 @@ export const EditStudioDrawer: React.FC<EditStudioDrawerProps> = ({
         <div className="z-drawer-head">
           <h2>
             <Sliders size={19} />
-            لوحة الإدارة وتعديل المتجر
+            لوحة الإدارة (خاصة بالمالك)
           </h2>
           <button
             type="button"
@@ -210,6 +210,20 @@ export const EditStudioDrawer: React.FC<EditStudioDrawerProps> = ({
           >
             <X size={18} />
           </button>
+        </div>
+
+        <div
+          style={{
+            background: "rgba(239, 156, 31, 0.15)",
+            borderBottom: "1px solid rgba(239, 156, 31, 0.35)",
+            padding: "0.55rem 1.25rem",
+            fontSize: "0.78rem",
+            color: "var(--z-deep)",
+            fontWeight: 700,
+          }}
+        >
+          وضع معاينة المالك: التعديلات هنا تُحفظ في متصفحك فقط ولا تظهر للزبائن
+          حتى تُصدّر كملف JSON وتُرفع إلى GitHub.
         </div>
 
         <div className="z-tabs">

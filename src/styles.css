@@ -2115,3 +2115,124 @@ a {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* =========================================================
+   Floating WhatsApp Button (Always visible bottom-left)
+   ========================================================= */
+.z-wa-float {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: linear-gradient(135deg, #25D366 0%, #1B7A4A 100%);
+  color: #FFFFFF;
+  height: 56px;
+  min-width: 56px;
+  padding: 0 15px;
+  border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(27, 122, 74, 0.42);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
+}
+
+.z-wa-float::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid rgba(37, 211, 102, 0.55);
+  animation: zWaPulse 2.2s ease-out infinite;
+  pointer-events: none;
+}
+
+.z-wa-float:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 16px 36px rgba(27, 122, 74, 0.52);
+}
+
+.z-wa-float-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.z-wa-float-label {
+  display: none;
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .z-wa-float {
+    bottom: 24px;
+    left: 24px;
+    padding: 0 18px 0 16px;
+  }
+  .z-wa-float-label {
+    display: inline;
+  }
+}
+
+@keyframes zWaPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+/* Social Icons in Footer */
+.z-social-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.z-social-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(254, 245, 236, 0.1);
+  border: 1px solid rgba(254, 245, 236, 0.22);
+  color: var(--z-cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.z-social-btn:hover {
+  transform: translateY(-2px);
+  background: var(--z-honey);
+  border-color: var(--z-honey);
+  color: var(--z-deep);
+}
+
+.z-social-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.z-footer-link {
+  color: var(--z-honey);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  word-break: break-all;
+}
+
+.z-footer-link:hover {
+  color: #FFFFFF;
+}

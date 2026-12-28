@@ -13,7 +13,6 @@ import {
   Phone,
   Search,
   ShoppingBag,
-  Sliders,
   Star,
   Truck,
 } from "lucide-react";
@@ -27,7 +26,7 @@ import { EditStudioDrawer } from "./components/EditStudioDrawer";
 import { TrackView } from "./components/TrackView";
 import type { Order, Product, Review, StoreData } from "./types";
 
-const STORAGE_KEY = "zawaya_store_v5";
+const STORAGE_KEY = "zawaya_store_v6";
 const CART_KEY = "zawaya_cart_v1";
 
 type ViewMode = "home" | "catalog" | "catalogs" | "track";
@@ -168,10 +167,14 @@ export default function App() {
     setVisibleCount(24);
   }, [selectedCategory, selectedSubcategory, onlyOffers, searchTerm, sortBy]);
 
-  // Deep-link support: open exact product modal from #product-<id> WhatsApp link
+  // Deep-link support: open exact product modal (#product-<id>) or owner editor (#admin)
   useEffect(() => {
     const syncFromHash = () => {
       const hash = window.location.hash || "";
+      if (hash === "#admin") {
+        setEditorOpen(true);
+        return;
+      }
       if (hash.startsWith("#product-")) {
         const pid = decodeURIComponent(hash.slice("#product-".length));
         const match = store.products.find((p) => p.id === pid);
@@ -184,6 +187,17 @@ export default function App() {
     window.addEventListener("hashchange", syncFromHash);
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, [store.products]);
+
+  const handleCloseEditor = () => {
+    setEditorOpen(false);
+    if (window.location.hash === "#admin") {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search
+      );
+    }
+  };
 
   const handleCloseProduct = () => {
     setActiveProduct(null);
@@ -478,17 +492,6 @@ export default function App() {
           </nav>
 
           <div className="z-header-actions">
-            <button
-              type="button"
-              className="z-icon-btn corner corner-sm"
-              onClick={() => setEditorOpen(true)}
-              aria-label="لوحة الإدارة وتعديل المتجر"
-              title="لوحة الإدارة وتعديل المتجر والخط والألوان"
-            >
-              <Sliders size={15} />
-              <span className="z-hide-sm">الإدارة</span>
-            </button>
-
             <button
               type="button"
               className="z-icon-btn accent corner corner-sm"
@@ -1041,10 +1044,12 @@ export default function App() {
                   <button
                     type="button"
                     className="z-btn z-btn-outline z-btn-sm"
-                    onClick={() => setEditorOpen(true)}
+                    onClick={() => {
+                      setSelectedCategory("all");
+                      setSelectedSubcategory("all");
+                    }}
                   >
-                    <Sliders size={14} />
-                    إضافة / تعديل منتج
+                    كل الأقسام
                   </button>
                 </div>
               </div>
@@ -1314,14 +1319,6 @@ export default function App() {
                     جملة للكميات
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="z-btn z-btn-outline z-btn-sm"
-                  onClick={() => setEditorOpen(true)}
-                >
-                  <Sliders size={15} />
-                  إضافة / تعديل منتج
-                </button>
               </div>
 
               <div className="z-filter-bar corner corner-sm">
@@ -1422,8 +1419,8 @@ export default function App() {
                   margin: "0.45rem 0 1.2rem",
                 }}
               >
-                يمكنك إضافة منتجات وربطها مباشرة بهذا القسم من لوحة الإدارة أو
-                طلبها مباشرة عبر واتساب.
+                يمكنك التواصل معنا مباشرة عبر واتساب للاستفسار عن التوفر
+                والموديلات الخاصة بهذا القسم.
               </p>
               <div
                 style={{
@@ -1433,13 +1430,23 @@ export default function App() {
                   gap: "0.65rem",
                 }}
               >
-                <button
-                  type="button"
-                  className="z-btn z-btn-burgundy z-btn-sm corner corner-sm"
-                  onClick={() => setEditorOpen(true)}
+                <a
+                  href={`https://wa.me/${store.settings.whatsapp}?text=${encodeURIComponent(
+                    `مرحباً ${store.settings.name}، أبحث عن منتجات في قسم ${
+                      activeCategoryObj?.name ?? "الأثاث"
+                    }${
+                      selectedSubcategory !== "all"
+                        ? ` — ${selectedSubcategory}`
+                        : ""
+                    }.`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="z-btn z-btn-wa z-btn-sm corner corner-sm"
                 >
-                  إضافة منتج لهذا القسم
-                </button>
+                  <MessageCircle size={15} />
+                  اطلب عبر واتساب
+                </a>
                 <button
                   type="button"
                   className="z-btn z-btn-outline z-btn-sm"
@@ -1497,14 +1504,6 @@ export default function App() {
                 عرض سعر للمشاريع عبر واتساب.
               </p>
             </div>
-            <button
-              type="button"
-              className="z-btn z-btn-outline z-btn-sm"
-              onClick={() => setEditorOpen(true)}
-            >
-              <Sliders size={15} />
-              إدارة الكتالوجات
-            </button>
           </div>
 
           <div
@@ -1704,11 +1703,6 @@ export default function App() {
                     تتبع الطلب
                   </button>
                 </li>
-                <li>
-                  <button type="button" onClick={() => setEditorOpen(true)}>
-                    لوحة الإدارة وتعديل المتجر
-                  </button>
-                </li>
               </ul>
             </div>
 
@@ -1727,9 +1721,60 @@ export default function App() {
                   </a>
                 </li>
                 <li dir="ltr">{store.settings.handle}</li>
-                <li dir="ltr">{store.settings.website}</li>
+                <li dir="ltr">
+                  <a
+                    href={store.settings.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="z-footer-link"
+                  >
+                    {store.settings.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                  </a>
+                </li>
                 <li>{store.settings.showroom}</li>
               </ul>
+
+              {/* Social Media Icons: TikTok, Instagram, YouTube */}
+              <div className="z-social-row" aria-label="حسابات التواصل الاجتماعي">
+                <a
+                  href={`https://www.tiktok.com/${store.settings.handle}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="z-social-btn"
+                  aria-label="تيك توك زوايا للأثاث"
+                  title="TikTok"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                  </svg>
+                </a>
+                <a
+                  href={`https://www.instagram.com/${store.settings.handle.replace(/^@/, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="z-social-btn"
+                  aria-label="إنستغرام زوايا للأثاث"
+                  title="Instagram"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                  </svg>
+                </a>
+                <a
+                  href={`https://www.youtube.com/${store.settings.handle}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="z-social-btn"
+                  aria-label="يوتيوب زوايا للأثاث"
+                  title="YouTube"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.52 3.55 12 3.55 12 3.55s-7.52 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.86.51 9.38.51 9.38.51s7.52 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z" />
+                  </svg>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -1743,6 +1788,23 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Always-visible Floating WhatsApp Button (bottom-left) */}
+      <a
+        href={`https://wa.me/${store.settings.whatsapp}?text=${encodeURIComponent(
+          `مرحباً ${store.settings.name}، أرغب بالاستفسار عن منتجاتكم.`
+        )}`}
+        target="_blank"
+        rel="noreferrer"
+        className="z-wa-float"
+        aria-label="تواصل معنا مباشرة عبر واتساب"
+        title="تواصل معنا عبر واتساب"
+      >
+        <svg viewBox="0 0 32 32" fill="currentColor" className="z-wa-float-icon" aria-hidden="true">
+          <path d="M16.01 3C8.84 3 3.01 8.83 3.01 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.01 29C23.18 29 29 23.17 29 16S23.18 3 16.01 3Zm0 23.62c-1.97 0-3.9-.53-5.59-1.53l-.4-.24-3.96 1.04 1.06-3.86-.26-.41A10.58 10.58 0 0 1 5.39 16c0-5.86 4.76-10.62 10.62-10.62 5.85 0 10.61 4.76 10.61 10.62 0 5.85-4.76 10.62-10.61 10.62Zm5.82-7.96c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.5-.16-.72.16-.21.32-.82 1.04-1.01 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.58-.95-.85-1.59-1.89-1.78-2.21-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55l-.61-.01c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66 0 1.57 1.14 3.09 1.3 3.3.16.21 2.25 3.44 5.46 4.82.76.33 1.36.52 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.89-.77 2.15-1.52.27-.74.27-1.38.19-1.51-.08-.14-.29-.22-.61-.38Z" />
+        </svg>
+        <span className="z-wa-float-label">واتساب</span>
+      </a>
 
       {/* Active Modals & Drawers */}
       {activeProduct && (
@@ -1783,7 +1845,7 @@ export default function App() {
             localStorage.removeItem(STORAGE_KEY);
             setStore(DEFAULT_STORE);
           }}
-          onClose={() => setEditorOpen(false)}
+          onClose={handleCloseEditor}
           onToast={showToast}
         />
       )}

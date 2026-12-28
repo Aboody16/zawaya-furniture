@@ -81,7 +81,7 @@ export const DEFAULT_STORE: StoreData = {
     phone: "0573904609",
     whatsapp: "966573904609",
     handle: "@zawayafu",
-    website: "www.zawaya.store",
+    website: "https://aboody16.github.io/zawaya-furniture/",
     showroom: "معرضنا في حي الخمرة، جدة",
     installmentNote: "التوصيل والتركيب متوفر · تقسيطك مع تمارا وإمكان",
     fontPreset: "cairo",
