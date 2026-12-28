@@ -27,7 +27,7 @@ import { EditStudioDrawer } from "./components/EditStudioDrawer";
 import { TrackView } from "./components/TrackView";
 import type { Order, Product, Review, StoreData } from "./types";
 
-const STORAGE_KEY = "zawaya_store_v3";
+const STORAGE_KEY = "zawaya_store_v4";
 const CART_KEY = "zawaya_cart_v1";
 
 type ViewMode = "home" | "catalog" | "catalogs" | "track";
@@ -136,6 +136,7 @@ export default function App() {
   const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc">(
     "default"
   );
+  const [visibleCount, setVisibleCount] = useState(24);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -162,6 +163,10 @@ export default function App() {
     root.style.setProperty("--z-font-display", font.display);
     document.title = `${store.settings.name} | ${store.settings.subtitle}`;
   }, [store.settings]);
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [selectedCategory, selectedSubcategory, onlyOffers, searchTerm, sortBy]);
 
   // Persist edits & cart
   useEffect(() => {
@@ -1161,17 +1166,31 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className="z-prod-grid">
-              {filteredProducts.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  category={store.categories.find((c) => c.slug === p.category)}
-                  onView={setActiveProduct}
-                  onAdd={(prod) => addToCart(prod)}
-                />
-              ))}
-            </div>
+            <>
+              <div className="z-prod-grid">
+                {filteredProducts.slice(0, visibleCount).map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    category={store.categories.find((c) => c.slug === p.category)}
+                    onView={setActiveProduct}
+                    onAdd={(prod) => addToCart(prod)}
+                  />
+                ))}
+              </div>
+              {filteredProducts.length > visibleCount && (
+                <div style={{ textAlign: "center", marginTop: "2rem" }}>
+                  <button
+                    type="button"
+                    className="z-btn z-btn-burgundy corner corner-sm"
+                    onClick={() => setVisibleCount((n) => n + 24)}
+                  >
+                    عرض المزيد من المنتجات (متبقٍ{" "}
+                    {filteredProducts.length - visibleCount})
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </main>
       )}
