@@ -71,6 +71,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </button>
         </h3>
         <p className="z-card-sub">{product.subtitle}</p>
+        {product.model && <span className="z-card-cat">M.N. {product.model}</span>}
 
         {product.wholesalePrice && product.wholesaleMinQty && (
           <span className="z-wholesale-hint">
