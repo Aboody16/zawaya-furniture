@@ -70,6 +70,7 @@ export interface CatalogItem {
 
 export interface Product {
   id: string;
+  model?: string;
   title: string;
   subtitle: string;
   description: string;
