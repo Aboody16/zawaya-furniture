@@ -215,6 +215,7 @@ export default function App() {
       const route = parseHash(window.location.hash || "");
       setMegaOpen(false);
       setSearchOpen(false);
+      setCartOpen(false);
 
       if (route.type === "admin") {
         setEditorOpen(true);

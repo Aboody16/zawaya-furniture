@@ -91,15 +91,42 @@ export function formatRouteHash(route: NavRoute): string {
   }
 }
 
+export function isSameRoute(a: AppRoute, b: AppRoute): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === "category" && b.type === "category") {
+    return a.slug === b.slug && (a.subcategory ?? "") === (b.subcategory ?? "");
+  }
+  if (a.type === "product" && b.type === "product") {
+    return a.productId === b.productId;
+  }
+  if (a.type === "search" && b.type === "search") {
+    return a.query.trim() === b.query.trim();
+  }
+  return true;
+}
+
+/**
+ * Navigates using native `window.location.hash` assignment so Android Chrome
+ * (including Predictive Back & History Manipulation Intervention), iOS Safari,
+ * and in-app WebViews always record a real Back/Forward history entry.
+ */
 export function pushRoute(route: NavRoute, replace = false): void {
   if (typeof window === "undefined") return;
   const targetHash = formatRouteHash(route);
-  const fullUrl = `${window.location.pathname}${window.location.search}${targetHash}`;
-  if (replace || window.location.hash === targetHash) {
-    window.history.replaceState({ route }, "", fullUrl);
-  } else {
-    window.history.pushState({ route }, "", fullUrl);
+  const currentRoute = parseHash(window.location.hash || "");
+
+  if (isSameRoute(currentRoute, route)) {
+    return;
   }
+
+  if (replace) {
+    const fullUrl = `${window.location.pathname}${window.location.search}${targetHash}`;
+    window.history.replaceState(null, "", fullUrl);
+    return;
+  }
+
+  // Native fragment navigation — guaranteed genuine browser history entry
+  window.location.hash = targetHash;
 }
 
 export function buildProductUrl(productId: string): string {
