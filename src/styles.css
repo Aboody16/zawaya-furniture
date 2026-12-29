@@ -505,13 +505,13 @@ a {
   background: #15673e;
 }
 
-/* Hero Section — Locked 1200 × 500 (2.4:1) on BOTH mobile and desktop */
+/* Hero Section — Locked 1200 × 400 (3:1) on BOTH mobile and desktop */
 .z-hero {
   position: relative;
   overflow: hidden;
   width: 100%;
   max-width: 1200px;
-  aspect-ratio: 1200 / 500;
+  aspect-ratio: 1200 / 400;
   min-height: 0;
   margin: 0 auto;
   display: flex;
@@ -916,7 +916,7 @@ a {
 .z-cat-card.featured {
   grid-column: span 2;
   min-height: 0;
-  aspect-ratio: 1200 / 500;
+  aspect-ratio: 1200 / 400;
 }
 
 @media (min-width: 768px) {
@@ -2111,13 +2111,13 @@ a {
   text-overflow: ellipsis;
 }
 
-/* Department Hero Banner: Pure image 1200 × 500 proportions across all screens */
+/* Department Hero Banner: Pure image 1200 × 400 proportions across all screens */
 .z-dept-banner {
   position: relative;
   overflow: hidden;
   width: 100%;
   max-width: 1200px;
-  aspect-ratio: 1200 / 500;
+  aspect-ratio: 1200 / 400;
   margin-inline: auto;
   display: block;
   border-radius: 10px;
