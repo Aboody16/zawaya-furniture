@@ -28,6 +28,7 @@ import { CartDrawer, type CartEntry } from "./components/CartDrawer";
 import { EditStudioDrawer } from "./components/EditStudioDrawer";
 import { TrackView } from "./components/TrackView";
 import { getProductVariants } from "./utils/variants";
+import { parseHash, pushRoute } from "./utils/router";
 import type { Order, Product, Review, StoreData } from "./types";
 
 const STORAGE_KEY = "zawaya_store_v7";
@@ -208,49 +209,202 @@ export default function App() {
     };
   }, [megaOpen, searchOpen]);
 
-  // Deep-link support: open full ProductPage (#product-<id>) or owner editor (#admin)
+  // Full URL Routing + Browser Back/Forward History (popstate & hashchange)
   useEffect(() => {
     const syncFromHash = () => {
-      const hash = window.location.hash || "";
-      if (hash === "#admin") {
+      const route = parseHash(window.location.hash || "");
+      setMegaOpen(false);
+      setSearchOpen(false);
+
+      if (route.type === "admin") {
         setEditorOpen(true);
         return;
       }
-      if (hash.startsWith("#product-")) {
-        const pid = decodeURIComponent(hash.slice("#product-".length));
-        const match = store.products.find((p) => p.id === pid);
+
+      if (route.type === "home") {
+        setActiveProduct(null);
+        setView("home");
+        return;
+      }
+
+      if (route.type === "product") {
+        const match = store.products.find((p) => p.id === route.productId);
         if (match) {
           setActiveProduct(match);
           setView("product");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({ top: 0 });
+        } else {
+          setActiveProduct(null);
+          setView("home");
         }
+        return;
+      }
+
+      if (route.type === "category") {
+        const catExists = store.categories.some((c) => c.slug === route.slug);
+        if (!catExists) {
+          setView("home");
+          return;
+        }
+        setSelectedCategory(route.slug);
+        setSelectedSubcategory(route.subcategory ?? "all");
+        setOnlyOffers(false);
+        setActiveProduct(null);
+        setView("catalog");
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (route.type === "offers") {
+        setSelectedCategory("all");
+        setSelectedSubcategory("all");
+        setOnlyOffers(true);
+        setActiveProduct(null);
+        setView("catalog");
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (route.type === "search") {
+        setSelectedCategory("all");
+        setSelectedSubcategory("all");
+        setOnlyOffers(false);
+        setSearchTerm(route.query);
+        setActiveProduct(null);
+        setView("catalog");
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (route.type === "products") {
+        setSelectedCategory("all");
+        setSelectedSubcategory("all");
+        setOnlyOffers(false);
+        setSearchTerm("");
+        setActiveProduct(null);
+        setView("catalog");
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (route.type === "catalogs") {
+        setActiveProduct(null);
+        setView("catalogs");
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (route.type === "track") {
+        setActiveProduct(null);
+        setView("track");
+        window.scrollTo({ top: 0 });
       }
     };
+
     syncFromHash();
+    window.addEventListener("popstate", syncFromHash);
     window.addEventListener("hashchange", syncFromHash);
-    return () => window.removeEventListener("hashchange", syncFromHash);
-  }, [store.products]);
+    return () => {
+      window.removeEventListener("popstate", syncFromHash);
+      window.removeEventListener("hashchange", syncFromHash);
+    };
+  }, [store.products, store.categories]);
+
+  // Update browser tab title dynamically for the active page
+  useEffect(() => {
+    const brand = store.settings.name;
+    if (view === "product" && activeProduct) {
+      document.title = `${activeProduct.title} | ${brand}`;
+    } else if (view === "catalog") {
+      const catObj = store.categories.find((c) => c.slug === selectedCategory);
+      if (catObj && selectedSubcategory !== "all") {
+        document.title = `${selectedSubcategory} — ${catObj.name} | ${brand}`;
+      } else if (catObj) {
+        document.title = `${catObj.name} | ${brand}`;
+      } else if (onlyOffers) {
+        document.title = `العروض والخصومات | ${brand}`;
+      } else if (searchTerm.trim()) {
+        document.title = `بحث: ${searchTerm.trim()} | ${brand}`;
+      } else {
+        document.title = `جميع المنتجات | ${brand}`;
+      }
+    } else if (view === "catalogs") {
+      document.title = `الكتالوجات | ${brand}`;
+    } else if (view === "track") {
+      document.title = `تتبع الطلب | ${brand}`;
+    } else {
+      document.title = `${brand} | ${store.settings.subtitle}`;
+    }
+  }, [
+    view,
+    activeProduct,
+    selectedCategory,
+    selectedSubcategory,
+    onlyOffers,
+    searchTerm,
+    store.categories,
+    store.settings.name,
+    store.settings.subtitle,
+  ]);
+
+  const goHome = () => {
+    setMegaOpen(false);
+    setSearchOpen(false);
+    setActiveProduct(null);
+    setView("home");
+    pushRoute({ type: "home" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goCatalogs = () => {
+    setMegaOpen(false);
+    setSearchOpen(false);
+    setActiveProduct(null);
+    setView("catalogs");
+    pushRoute({ type: "catalogs" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goTrack = () => {
+    setMegaOpen(false);
+    setSearchOpen(false);
+    setActiveProduct(null);
+    setView("track");
+    pushRoute({ type: "track" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goSearch = (query: string) => {
+    const trimmed = query.trim();
+    setMegaOpen(false);
+    setSearchOpen(false);
+    setActiveProduct(null);
+    setSelectedCategory("all");
+    setSelectedSubcategory("all");
+    setOnlyOffers(false);
+    setSearchTerm(trimmed);
+    setView("catalog");
+    pushRoute(trimmed ? { type: "search", query: trimmed } : { type: "products" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const openProductPage = (product: Product) => {
     setMegaOpen(false);
+    setSearchOpen(false);
     setActiveProduct(product);
     setView("product");
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${window.location.search}#product-${product.id}`
-    );
+    pushRoute({ type: "product", productId: product.id });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleCloseEditor = () => {
     setEditorOpen(false);
-    if (window.location.hash === "#admin") {
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname + window.location.search
-      );
+    if (window.location.hash === "#admin" || window.location.hash === "#/admin") {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        pushRoute({ type: "home" }, true);
+      }
     }
   };
 
@@ -337,17 +491,33 @@ export default function App() {
     subcategory?: string;
     offers?: boolean;
   }) => {
-    setSelectedCategory(opts?.category ?? "all");
-    setSelectedSubcategory(opts?.subcategory ?? "all");
-    setOnlyOffers(Boolean(opts?.offers));
+    const cat = opts?.category ?? "all";
+    const sub = opts?.subcategory ?? "all";
+    const offersFlag = Boolean(opts?.offers);
+    setMegaOpen(false);
+    setSearchOpen(false);
+    setActiveProduct(null);
+    setSelectedCategory(cat);
+    setSelectedSubcategory(sub);
+    setOnlyOffers(offersFlag);
     setView("catalog");
+    if (offersFlag && cat === "all") {
+      pushRoute({ type: "offers" });
+    } else if (cat !== "all") {
+      pushRoute({
+        type: "category",
+        slug: cat,
+        subcategory: sub !== "all" ? sub : undefined,
+      });
+    } else {
+      pushRoute({ type: "products" });
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleBannerTarget = (target: string) => {
     if (target === "catalogs") {
-      setView("catalogs");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      goCatalogs();
       return;
     }
     if (target === "offers") return openCatalog({ offers: true });
@@ -461,13 +631,7 @@ export default function App() {
     {
       label: "الرئيسية",
       active: view === "home" && !megaOpen && !searchOpen,
-      action: () => {
-        setMegaOpen(false);
-        setSearchOpen(false);
-        setView("home");
-        window.history.replaceState(null, "", window.location.pathname + window.location.search);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      },
+      action: goHome,
     },
     {
       label: "المنتجات",
@@ -481,31 +645,17 @@ export default function App() {
     {
       label: "العروض",
       active: view === "catalog" && onlyOffers && !megaOpen,
-      action: () => {
-        setMegaOpen(false);
-        setSearchOpen(false);
-        openCatalog({ category: "all", offers: true });
-      },
+      action: () => openCatalog({ category: "all", offers: true }),
     },
     {
       label: "تتبع",
       active: view === "track" && !megaOpen,
-      action: () => {
-        setMegaOpen(false);
-        setSearchOpen(false);
-        setView("track");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      },
+      action: goTrack,
     },
     {
       label: "الكتالوجات",
       active: view === "catalogs" && !megaOpen,
-      action: () => {
-        setMegaOpen(false);
-        setSearchOpen(false);
-        setView("catalogs");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      },
+      action: goCatalogs,
     },
   ];
 
@@ -543,10 +693,7 @@ export default function App() {
           <button
             type="button"
             className="z-brand-btn"
-            onClick={() => {
-              setView("home");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onClick={goHome}
             aria-label="العودة للصفحة الرئيسية"
           >
             <ZawayaLogo
@@ -624,10 +771,7 @@ export default function App() {
             openCatalog({ category: slug, subcategory: sub, offers: false })
           }
           onOpenOffers={() => openCatalog({ category: "all", offers: true })}
-          onOpenCatalogs={() => {
-            setView("catalogs");
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+          onOpenCatalogs={goCatalogs}
           onOpenAllProducts={() => openCatalog({ category: "all", offers: false })}
           onClose={() => setMegaOpen(false)}
         />
@@ -653,12 +797,7 @@ export default function App() {
                 className="z-search-panel-form"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  setSearchOpen(false);
-                  setView("catalog");
-                  setSelectedCategory("all");
-                  setSelectedSubcategory("all");
-                  setOnlyOffers(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  goSearch(searchTerm);
                 }}
               >
                 <div className="z-search-panel-field">
@@ -729,14 +868,7 @@ export default function App() {
                         type="button"
                         className="z-btn z-btn-burgundy z-btn-sm corner corner-sm"
                         style={{ alignSelf: "flex-start" }}
-                        onClick={() => {
-                          setSearchOpen(false);
-                          setView("catalog");
-                          setSelectedCategory("all");
-                          setSelectedSubcategory("all");
-                          setOnlyOffers(false);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
+                        onClick={() => goSearch(searchTerm)}
                       >
                         عرض جميع النتائج للبحث «{searchTerm.trim()}»
                       </button>
@@ -998,10 +1130,7 @@ export default function App() {
                   <button
                     type="button"
                     className="z-btn z-btn-deep corner corner-sm"
-                    onClick={() => {
-                      setView("catalogs");
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
+                    onClick={goCatalogs}
                   >
                     <BookOpen size={17} />
                     فتح الكتالوجات
@@ -1013,7 +1142,7 @@ export default function App() {
                       borderColor: "var(--z-deep)",
                       color: "var(--z-deep)",
                     }}
-                    onClick={() => setView("track")}
+                    onClick={goTrack}
                   >
                     تتبع طلبك
                   </button>
@@ -1084,7 +1213,7 @@ export default function App() {
               <button
                 type="button"
                 className="z-link-more"
-                onClick={() => setView("track")}
+                onClick={goTrack}
               >
                 اكتب رأيك بعد الاستلام
               </button>
@@ -1163,10 +1292,7 @@ export default function App() {
                 <nav className="z-breadcrumb" aria-label="مسار التنقل">
                   <button
                     type="button"
-                    onClick={() => {
-                      setView("home");
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
+                    onClick={goHome}
                   >
                     الرئيسية
                   </button>
@@ -1175,7 +1301,9 @@ export default function App() {
                     <>
                       <button
                         type="button"
-                        onClick={() => setSelectedSubcategory("all")}
+                        onClick={() =>
+                          openCatalog({ category: activeCategoryObj.slug })
+                        }
                       >
                         {activeCategoryObj.name}
                       </button>
@@ -1195,10 +1323,7 @@ export default function App() {
                   <button
                     type="button"
                     className="z-btn z-btn-outline z-btn-sm"
-                    onClick={() => {
-                      setSelectedCategory("all");
-                      setSelectedSubcategory("all");
-                    }}
+                    onClick={() => openCatalog({ category: "all" })}
                   >
                     كل الأقسام
                   </button>
@@ -1219,7 +1344,9 @@ export default function App() {
                     <button
                       type="button"
                       className="z-sub-pill"
-                      onClick={() => setSelectedSubcategory("all")}
+                      onClick={() =>
+                        openCatalog({ category: activeCategoryObj.slug })
+                      }
                     >
                       <span className="z-sub-pill-thumb cover">
                         <img src={activeCategoryObj.image} alt="" loading="lazy" />
@@ -1255,7 +1382,12 @@ export default function App() {
                           role="tab"
                           aria-selected={isActive}
                           className={`z-sub-pill ${isActive ? "active" : ""}`}
-                          onClick={() => setSelectedSubcategory(sub)}
+                          onClick={() =>
+                            openCatalog({
+                              category: activeCategoryObj.slug,
+                              subcategory: sub,
+                            })
+                          }
                         >
                           <span
                             className={`z-sub-pill-thumb ${
@@ -1381,10 +1513,12 @@ export default function App() {
                             key={sub}
                             type="button"
                             className="z-subpage-card"
-                            onClick={() => {
-                              setSelectedSubcategory(sub);
-                              window.scrollTo({ top: 0, behavior: "smooth" });
-                            }}
+                            onClick={() =>
+                              openCatalog({
+                                category: activeCategoryObj.slug,
+                                subcategory: sub,
+                              })
+                            }
                           >
                             <div
                               className={`z-subpage-media ${
@@ -1553,10 +1687,7 @@ export default function App() {
                     className={`z-chip corner corner-sm ${
                       selectedCategory === "all" ? "active" : ""
                     }`}
-                    onClick={() => {
-                      setSelectedCategory("all");
-                      setSelectedSubcategory("all");
-                    }}
+                    onClick={() => openCatalog({ category: "all" })}
                   >
                     الكل ({store.products.length})
                   </button>
@@ -1569,11 +1700,7 @@ export default function App() {
                         key={c.slug}
                         type="button"
                         className="z-chip corner corner-sm"
-                        onClick={() => {
-                          setSelectedCategory(c.slug);
-                          setSelectedSubcategory("all");
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
+                        onClick={() => openCatalog({ category: c.slug })}
                       >
                         {c.name} ({count})
                       </button>
@@ -1636,9 +1763,10 @@ export default function App() {
                   type="button"
                   className="z-btn z-btn-outline z-btn-sm"
                   onClick={() => {
-                    setSelectedSubcategory("all");
                     setSearchTerm("");
-                    setOnlyOffers(false);
+                    openCatalog({
+                      category: activeCategoryObj ? activeCategoryObj.slug : "all",
+                    });
                   }}
                 >
                   عرض كل منتجات القسم
@@ -1818,7 +1946,7 @@ export default function App() {
           initialOrderId={trackPrefill.id}
           initialPhone={trackPrefill.phone}
           onAddReview={handleAddReview}
-          onBackHome={() => setView("home")}
+          onBackHome={goHome}
         />
       )}
 
@@ -1831,15 +1959,7 @@ export default function App() {
           settings={store.settings}
           onAdd={addToCart}
           onOpenProduct={openProductPage}
-          onNavigateHome={() => {
-            setView("home");
-            window.history.replaceState(
-              null,
-              "",
-              window.location.pathname + window.location.search
-            );
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+          onNavigateHome={goHome}
           onNavigateCategory={(slug, sub) =>
             openCatalog({ category: slug, subcategory: sub, offers: false })
           }
@@ -1893,10 +2013,7 @@ export default function App() {
                 <li>
                   <button
                     type="button"
-                    onClick={() => {
-                      setView("catalogs");
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
+                    onClick={goCatalogs}
                   >
                     الكتالوجات والبروفايلات
                   </button>
@@ -1910,7 +2027,7 @@ export default function App() {
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setView("track")}>
+                  <button type="button" onClick={goTrack}>
                     تتبع الطلب
                   </button>
                 </li>
@@ -2031,8 +2148,7 @@ export default function App() {
           onCreateOrder={handleCreateOrder}
           onOpenTrack={(id, phone) => {
             setTrackPrefill({ id, phone });
-            setView("track");
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            goTrack();
           }}
         />
       )}

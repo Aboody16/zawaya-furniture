@@ -90,7 +90,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             i.qty
           } = ${(i.unitPrice * i.qty).toLocaleString("en-US")} ر.س${
             i.isWholesale ? " [جملة]" : ""
-          }\n  رابط المنتج: ${baseUrl}#product-${i.productId}`
+          }\n  رابط المنتج: ${baseUrl}#/product/${encodeURIComponent(i.productId)}`
       ),
       `──────────`,
       `رسوم التوصيل: ${order.deliveryFee.toLocaleString("en-US")} ر.س`,

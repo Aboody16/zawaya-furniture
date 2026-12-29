@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Category, Product, StoreSettings } from "../types";
 import { getProductVariants } from "../utils/variants";
+import { buildProductUrl } from "../utils/router";
 import { ProductCard } from "./ProductCard";
 import { TryInRoomModal } from "./TryInRoomModal";
 
@@ -122,10 +123,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const grandTotal = unitPrice * qty + bundleSum;
   const totalCount = qty + bundledItems.length;
 
-  const productLink =
-    typeof window !== "undefined"
-      ? `${window.location.origin}${window.location.pathname}#product-${product.id}`
-      : `https://aboody16.github.io/zawaya-furniture/#product-${product.id}`;
+  const productLink = buildProductUrl(product.id);
 
   const waLines = [
     `مرحباً ${settings.name}، أرغب بالاستفسار عن المنتج التالي:`,

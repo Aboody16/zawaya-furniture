@@ -43,8 +43,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const productLink =
     typeof window !== "undefined"
-      ? `${window.location.origin}${window.location.pathname}#product-${product.id}`
-      : `https://aboody16.github.io/zawaya-furniture/#product-${product.id}`;
+      ? `${window.location.origin}${window.location.pathname}#/product/${encodeURIComponent(product.id)}`
+      : `https://aboody16.github.io/zawaya-furniture/#/product/${encodeURIComponent(product.id)}`;
 
   const waLines = [
     `مرحباً ${settings.name}، أرغب بالاستفسار عن المنتج التالي:`,
