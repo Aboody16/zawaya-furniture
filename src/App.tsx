@@ -31,7 +31,7 @@ import { getProductVariants } from "./utils/variants";
 import { parseHash, pushRoute } from "./utils/router";
 import type { Order, Product, Review, StoreData } from "./types";
 
-const STORAGE_KEY = "zawaya_store_v7";
+const STORAGE_KEY = "zawaya_store_v8";
 const CART_KEY = "zawaya_cart_v1";
 
 type ViewMode = "home" | "catalog" | "product" | "catalogs" | "track";
